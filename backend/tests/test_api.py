@@ -18,11 +18,15 @@ from pathlib import Path
 import cv2
 import numpy as np
 import requests
+from fastapi import HTTPException, Request
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BACKEND_DIR))
 
 from app.services.pdf_report import _PDFCanvas  # noqa: E402
+from app.config import settings  # noqa: E402
+from app.routers.auth import demo_email_login  # noqa: E402
+from app.schemas import LoginCodeRequest  # noqa: E402
 
 
 def _make_sample_lab_pdf() -> bytes:
@@ -68,6 +72,8 @@ class TestJauviHealthEndToEnd(unittest.TestCase):
         env["JAUVI_UPLOAD_DIR"] = str(Path(cls.tmpdir.name) / "uploads")
         env["JAUVI_SEED_DEMO_DATA"] = "true"
         env["JAUVI_SECRET_KEY"] = "test-secret-key-at-least-32-characters-long"
+        env["JAUVI_ENV"] = "development"
+        env["JAUVI_DEMO_EMAIL_LOGIN_ENABLED"] = "true"
 
         cls.proc = subprocess.Popen(
             [sys.executable, "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8019"],
@@ -291,10 +297,41 @@ class TestJauviHealthEndToEnd(unittest.TestCase):
         self.assertEqual(after.status_code, 401)
 
     def test_04_admin_and_clinician_workflows_and_password_recovery(self) -> None:
+        passwordless_login = requests.post(f"{self.BASE_URL}/api/auth/login", json={
+            "email": "patient.demo@jauvi.health",
+            "password": "",
+            "login_type": "general",
+        })
+        self.assertEqual(passwordless_login.status_code, 422)
+
+        code_response = requests.post(f"{self.BASE_URL}/api/auth/login-code/request", json={
+            "email": "patient.demo@jauvi.health",
+        })
+        self.assertEqual(code_response.status_code, 200, code_response.text)
+        code = code_response.json().get("demo_code")
+        self.assertRegex(code or "", r"^\d{6}$")
+        general = requests.post(f"{self.BASE_URL}/api/auth/login-code/verify", json={
+            "email": "patient.demo@jauvi.health",
+            "code": code,
+        })
+        self.assertEqual(general.status_code, 200, general.text)
+        replay = requests.post(f"{self.BASE_URL}/api/auth/login-code/verify", json={
+            "email": "patient.demo@jauvi.health",
+            "code": code,
+        })
+        self.assertEqual(replay.status_code, 401)
+
+        admin_code = requests.post(f"{self.BASE_URL}/api/auth/login-code/request", json={
+            "email": "admin.demo@jauvi.health",
+        })
+        self.assertEqual(admin_code.status_code, 200)
+        self.assertNotIn("demo_code", admin_code.json())
+
         # Admin login & audit log check
         adm = requests.post(f"{self.BASE_URL}/api/auth/login", json={
             "email": "admin.demo@jauvi.health",
             "password": "Admin@Jauvi2026!",
+            "login_type": "admin",
         })
         self.assertEqual(adm.status_code, 200)
         adm_hdr = self._headers(adm.json()["access_token"])
@@ -318,6 +355,42 @@ class TestJauviHealthEndToEnd(unittest.TestCase):
             "new_password": "NewDemoPassword!2",
         })
         self.assertEqual(rst_ok.status_code, 200)
+
+    def test_05_email_only_demo_login_is_local_and_never_grants_admin(self) -> None:
+        response = requests.post(f"{self.BASE_URL}/api/auth/demo-login", json={
+            "email": "not-a-real-inbox-42@example.invalid",
+        })
+        self.assertEqual(response.status_code, 200, response.text)
+        demo = response.json()
+        self.assertTrue(demo["user"]["is_demo"])
+        self.assertEqual(demo["user"]["role"], "patient")
+        self.assertIn("not verified or stored", demo["message"])
+
+        # Entering an Admin's email still authenticates only to the synthetic patient demo.
+        admin_email = requests.post(f"{self.BASE_URL}/api/auth/demo-login", json={
+            "email": "admin.demo@jauvi.health",
+        })
+        self.assertEqual(admin_email.status_code, 200, admin_email.text)
+        self.assertEqual(admin_email.json()["user"]["role"], "patient")
+
+        token = self._headers(demo["access_token"])
+        patients = requests.get(f"{self.BASE_URL}/api/patients", headers=token)
+        self.assertEqual(patients.status_code, 200)
+        self.assertTrue(all(patient["is_demo"] for patient in patients.json()["patients"]))
+
+        previous_enabled = settings.DEMO_EMAIL_LOGIN_ENABLED
+        previous_environment = settings.ENV
+        request = Request({"type": "http", "headers": []})
+        try:
+            for environment, enabled in (("development", False), ("production", True)):
+                settings.DEMO_EMAIL_LOGIN_ENABLED = enabled
+                settings.ENV = environment
+                with self.assertRaises(HTTPException) as error:
+                    demo_email_login(LoginCodeRequest(email="guest@example.invalid"), request, None)
+                self.assertEqual(error.exception.status_code, 403)
+        finally:
+            settings.DEMO_EMAIL_LOGIN_ENABLED = previous_enabled
+            settings.ENV = previous_environment
 
 
 if __name__ == "__main__":

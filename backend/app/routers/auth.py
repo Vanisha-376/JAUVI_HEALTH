@@ -1,16 +1,25 @@
 """Module 1: Smart Access, Authentication, Sessions, Preferences, Privacy & DPDP Controls."""
 from __future__ import annotations
 
+import hashlib
+import hmac
+import logging
 import secrets
+import smtplib
+import ssl
 from datetime import datetime, timedelta, timezone
+from email.message import EmailMessage
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 
+from ..config import settings
 from ..database import get_db
-from ..models import Notification, Role, User, UserSession
+from ..models import EmailLoginCode, Notification, Role, User, UserSession
 from ..schemas import (
+    LoginCodeRequest,
+    LoginCodeVerifyRequest,
     LoginRequest,
     PasswordResetConfirmRequest,
     PasswordResetRequest,
@@ -30,6 +39,44 @@ from ..security import (
 )
 
 router = APIRouter(prefix="/api/auth", tags=["Module 1: Smart Access & Auth"])
+logger = logging.getLogger(__name__)
+
+
+def _hash_login_code(code: str) -> str:
+    return hmac.new(settings.SECRET_KEY.encode("utf-8"), code.encode("ascii"), hashlib.sha256).hexdigest()
+
+
+def _send_auth_code(email: str, code: str, purpose: str, ttl_minutes: int | None = None) -> None:
+    if not settings.SMTP_HOST or not settings.SMTP_FROM_EMAIL or not settings.SMTP_STARTTLS:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Email verification is not configured. Contact the administrator.",
+        )
+
+    message = EmailMessage()
+    message["Subject"] = f"JAUVI HEALTH {purpose} code"
+    message["From"] = settings.SMTP_FROM_EMAIL
+    message["To"] = email
+    message.set_content(
+        f"Your JAUVI HEALTH {purpose.lower()} code is {code}.\n"
+        f"It expires in {ttl_minutes or settings.LOGIN_CODE_TTL_MINUTES} minutes. "
+        "If you did not request this code, you can ignore this email."
+    )
+
+    try:
+        with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=10) as smtp:
+            smtp.ehlo()
+            smtp.starttls(context=ssl.create_default_context())
+            smtp.ehlo()
+            if settings.SMTP_USERNAME:
+                smtp.login(settings.SMTP_USERNAME, settings.SMTP_PASSWORD)
+            smtp.send_message(message)
+    except (OSError, smtplib.SMTPException) as exc:
+        logger.exception("Could not send JAUVI HEALTH %s code.", purpose.lower())
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Could not send the verification email. Please try again later.",
+        ) from exc
 
 
 def serialize_user(user: User) -> dict:
@@ -108,10 +155,183 @@ def register(payload: RegisterRequest, request: Request, db: Session = Depends(g
     return {"access_token": token, "expires_at": expires.isoformat(), "user": serialize_user(user)}
 
 
+@router.post("/login-code/request")
+def request_login_code(payload: LoginCodeRequest, request: Request, db: Session = Depends(get_db)):
+    if settings.ENV.lower() == "production" and (
+        not settings.SMTP_HOST or not settings.SMTP_FROM_EMAIL or not settings.SMTP_STARTTLS
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Email verification is not configured. Contact the administrator.",
+        )
+
+    message = "If an eligible account matches this email, a sign-in code has been sent."
+    user = (
+        db.query(User)
+        .join(Role)
+        .filter(
+            User.email == payload.email,
+            User.is_active.is_(True),
+            Role.name.in_(PUBLIC_REGISTRATION_ROLES),
+        )
+        .first()
+    )
+    if not user:
+        log_audit(
+            db,
+            "email_login_code_requested",
+            actor_email=payload.email,
+            resource="auth",
+            request=request,
+        )
+        return {"message": message}
+
+    now = datetime.now(timezone.utc)
+    window_start = now - timedelta(minutes=15)
+    recent_requests = (
+        db.query(EmailLoginCode)
+        .filter(EmailLoginCode.user_id == user.id, EmailLoginCode.created_at >= window_start)
+        .count()
+    )
+    if recent_requests >= 3:
+        return {"message": message}
+
+    raw_code = f"{secrets.randbelow(1_000_000):06d}"
+    code = EmailLoginCode(
+        user_id=user.id,
+        code_hash=_hash_login_code(raw_code),
+        expires_at=now + timedelta(minutes=settings.LOGIN_CODE_TTL_MINUTES),
+    )
+    db.add(code)
+    db.commit()
+    db.refresh(code)
+
+    if settings.ENV.lower() == "production":
+        try:
+            _send_auth_code(user.email, raw_code, "Sign-in")
+        except HTTPException:
+            code.consumed_at = datetime.now(timezone.utc)
+            db.commit()
+            raise
+
+    log_audit(db, "email_login_code_requested", user=user, resource="auth", request=request)
+    response = {"message": message}
+    if settings.ENV.lower() != "production":
+        response["demo_code"] = raw_code
+    return response
+
+
+@router.post("/login-code/verify")
+def verify_login_code(
+    payload: LoginCodeVerifyRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    user = (
+        db.query(User)
+        .join(Role)
+        .filter(
+            User.email == payload.email,
+            User.is_active.is_(True),
+            Role.name.in_(PUBLIC_REGISTRATION_ROLES),
+        )
+        .first()
+    )
+    now = datetime.now(timezone.utc)
+    code = None
+    if user:
+        code = (
+            db.query(EmailLoginCode)
+            .filter(
+                EmailLoginCode.user_id == user.id,
+                EmailLoginCode.consumed_at.is_(None),
+                EmailLoginCode.expires_at > now,
+                EmailLoginCode.attempts < 5,
+            )
+            .order_by(EmailLoginCode.created_at.desc())
+            .first()
+        )
+
+    if not user or not code or not hmac.compare_digest(code.code_hash, _hash_login_code(payload.code)):
+        if code:
+            code.attempts += 1
+            db.commit()
+        log_audit(
+            db,
+            "email_login_code_failed",
+            actor_email=payload.email,
+            resource="auth",
+            status_label="failure",
+            request=request,
+        )
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired sign-in code. Request a new code and try again.",
+        )
+
+    code.consumed_at = now
+    user.last_login_at = now
+    db.commit()
+    token, _, expires = create_access_token(user, db, request.headers.get("user-agent", ""))
+    log_audit(db, "user_login", user=user, resource="auth", request=request)
+    return {"access_token": token, "expires_at": expires.isoformat(), "user": serialize_user(user)}
+
+
+@router.post("/demo-login")
+def demo_email_login(payload: LoginCodeRequest, request: Request, db: Session = Depends(get_db)):
+    if settings.ENV.lower() != "development" or not settings.DEMO_EMAIL_LOGIN_ENABLED:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Email-only demo login is available only when explicitly enabled in local development.",
+        )
+
+    user = (
+        db.query(User)
+        .join(Role)
+        .filter(
+            User.is_demo.is_(True),
+            User.is_active.is_(True),
+            Role.name == "patient",
+        )
+        .order_by(User.id)
+        .first()
+    )
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="No seeded synthetic patient demo account is available.",
+        )
+
+    user.last_login_at = datetime.now(timezone.utc)
+    db.commit()
+    token, _, expires = create_access_token(user, db, request.headers.get("user-agent", ""))
+    log_audit(
+        db,
+        "demo_email_login",
+        user=user,
+        resource="auth",
+        details={"mode": "shared_synthetic_demo"},
+        request=request,
+    )
+    return {
+        "access_token": token,
+        "expires_at": expires.isoformat(),
+        "user": serialize_user(user),
+        "message": "Using a shared synthetic demo account. The email entered was not verified or stored.",
+    }
+
+
 @router.post("/login")
 def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.email == payload.email).first()
-    if not user or not verify_password(payload.password, user.password_hash):
+    role_name = user.role.name if user and user.role else "general_user"
+    credentials_valid = bool(
+        user
+        and verify_password(payload.password, user.password_hash)
+        and (payload.login_type != "admin" or role_name == "admin")
+    )
+
+    if not credentials_valid:
         log_audit(
             db,
             "user_login_failed",
@@ -153,8 +373,15 @@ def logout(
 
 @router.post("/password-reset/request")
 def request_password_reset(payload: PasswordResetRequest, request: Request, db: Session = Depends(get_db)):
+    if settings.ENV.lower() == "production" and (
+        not settings.SMTP_HOST or not settings.SMTP_FROM_EMAIL or not settings.SMTP_STARTTLS
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Email recovery is not configured. Contact the administrator.",
+        )
+
     user = db.query(User).filter(User.email == payload.email).first()
-    # Avoid account enumeration in production; provide safe local demo token preview in dev only
     if not user:
         return {"message": "If an account matches this email, recovery instructions have been generated."}
 
@@ -162,11 +389,20 @@ def request_password_reset(payload: PasswordResetRequest, request: Request, db: 
     user.reset_token_hash = hash_token(raw_token)
     user.reset_token_expires = datetime.now(timezone.utc) + timedelta(minutes=20)
     db.commit()
+    if settings.ENV.lower() == "production":
+        try:
+            _send_auth_code(user.email, raw_token, "Password recovery", ttl_minutes=20)
+        except HTTPException:
+            user.reset_token_hash = None
+            user.reset_token_expires = None
+            db.commit()
+            raise
+
     log_audit(db, "password_reset_requested", user=user, resource="auth", request=request)
-    return {
-        "message": "Recovery code generated (valid for 20 minutes). Local demo environment shows the code directly since SMTP is not configured.",
-        "demo_recovery_code": raw_token,
-    }
+    response = {"message": "If an account matches this email, recovery instructions have been generated."}
+    if settings.ENV.lower() != "production":
+        response["demo_recovery_code"] = raw_token
+    return response
 
 
 @router.post("/password-reset/confirm")
@@ -176,7 +412,7 @@ def confirm_password_reset(payload: PasswordResetConfirmRequest, request: Reques
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid or expired recovery code.")
     if user.reset_token_expires.replace(tzinfo=timezone.utc) < datetime.now(timezone.utc):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Recovery code has expired. Please request a new one.")
-    if user.reset_token_hash != hash_token(payload.reset_token.strip().upper()):
+    if not hmac.compare_digest(user.reset_token_hash, hash_token(payload.reset_token.strip().upper())):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Recovery code does not match.")
 
     user.password_hash = hash_password(payload.new_password)

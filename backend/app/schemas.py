@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 from pydantic import BaseModel, Field, field_validator
 
 
@@ -19,7 +19,7 @@ class RegisterRequest(BaseModel):
     password: str = Field(min_length=8, max_length=128)
     role: str = "patient"
     preferred_language: str = "en"
-    consent_accepted: bool = True
+    consent_accepted: bool = False
 
     _check_email = field_validator("email")(_validate_email)
 
@@ -27,6 +27,20 @@ class RegisterRequest(BaseModel):
 class LoginRequest(BaseModel):
     email: str
     password: str = Field(min_length=1, max_length=128)
+    login_type: Literal["admin", "password"] = "password"
+
+    _check_email = field_validator("email")(_validate_email)
+
+
+class LoginCodeRequest(BaseModel):
+    email: str
+
+    _check_email = field_validator("email")(_validate_email)
+
+
+class LoginCodeVerifyRequest(BaseModel):
+    email: str
+    code: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")
 
     _check_email = field_validator("email")(_validate_email)
 

@@ -93,6 +93,42 @@ LAB_PATTERNS: list[dict[str, Any]] = [
         "reference_range": "3.5–5.0 g/dL",
         "plausible_mg_dl": (0.5, 10.0),
     },
+    {
+        "test_name": "GGT",
+        "patterns": [
+            r"(?:gamma[\s\-]*glutamyl\s*transferase|\bggt\b|\bggtp\b)\s*[:=\-]?\s*(\d{1,4}(?:\.\d{1,2})?)\s*(u\s*/\s*l|iu\s*/\s*l)?",
+        ],
+        "default_unit": "U/L",
+        "reference_range": "9–48 U/L (adult typical; varies by sex/lab)",
+        "plausible_mg_dl": (0.0, 5000.0),
+    },
+    {
+        "test_name": "INR",
+        "patterns": [
+            r"(?:international\s+normalized\s+ratio|\binr\b)\s*[:=\-]?\s*(\d{1,2}(?:\.\d{1,2})?)",
+        ],
+        "default_unit": "ratio",
+        "reference_range": "0.8–1.2 (non-anticoagulated adult typical)",
+        "plausible_mg_dl": (0.4, 15.0),
+    },
+    {
+        "test_name": "Hemoglobin (CBC)",
+        "patterns": [
+            r"(?:hemoglobin|haemoglobin|\bhgb\b|\bhb\b)\s*[:=\-]?\s*(\d{1,2}(?:\.\d{1,2})?)\s*(g\s*/\s*dl)?",
+        ],
+        "default_unit": "g/dL",
+        "reference_range": "12.0–17.5 g/dL (adult typical; varies by age/sex)",
+        "plausible_mg_dl": (2.0, 26.0),
+    },
+    {
+        "test_name": "Platelets (CBC)",
+        "patterns": [
+            r"(?:platelet\s*count|platelets|\bplt\b)\s*[:=\-]?\s*(\d{2,4}(?:\.\d{1,2})?)\s*(x\s*10\^?3\s*/\s*µ?u?l|k\s*/\s*µ?u?l|lakh\s*/\s*mm3)?",
+        ],
+        "default_unit": "x10^3/µL",
+        "reference_range": "150–450 x10^3/µL (verify lab unit)",
+        "plausible_mg_dl": (5.0, 1500.0),
+    },
 ]
 
 DATE_PATTERN = re.compile(

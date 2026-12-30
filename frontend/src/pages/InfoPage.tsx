@@ -1,7 +1,20 @@
 import React, { useEffect, useState } from 'react';
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { BookOpen, ExternalLink, Globe, ShieldCheck } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import { ErrorState, LoadingState, StatusBadge } from '../components/StateViews';
+
+interface RegionalProfile {
+  region: string;
+  focus: string;
+  sources: string;
+  year: string;
+  population: string;
+  definition: string;
+  accessibility_note: string;
+  limitations: string;
+  reference_count: number;
+}
 
 interface InfoOverview {
   education_sections: Array<{
@@ -10,6 +23,7 @@ interface InfoOverview {
     summary: string;
     points: string[];
   }>;
+  regional_profiles?: RegionalProfile[];
   guidelines: Array<{
     code: string;
     title: string;
@@ -41,6 +55,7 @@ export const InfoPage: React.FC = () => {
   const [data, setData] = useState<InfoOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [selectedRegion, setSelectedRegion] = useState<string>('All');
 
   const load = async () => {
     setLoading(true);
@@ -91,6 +106,70 @@ export const InfoPage: React.FC = () => {
           </article>
         ))}
       </div>
+
+      {/* 7-Region Global Explorer & Evidence Coverage Chart */}
+      {data.regional_profiles && data.regional_profiles.length > 0 && (
+        <section className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h3 className="text-lg font-bold text-[#142B45] flex items-center gap-2">
+              <Globe className="w-5 h-5 text-[#087F8C]" /> Seven-Region Global Research Explorer
+            </h3>
+            <div className="flex flex-wrap gap-1.5">
+              {['All', ...data.regional_profiles.map((r) => r.region)].map((reg) => (
+                <button
+                  key={reg}
+                  type="button"
+                  onClick={() => setSelectedRegion(reg)}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${
+                    selectedRegion === reg
+                      ? 'bg-[#087F8C] text-white border-[#087F8C]'
+                      : 'bg-white text-[#334E68] border-[#DDE6EC] hover:border-[#087F8C]'
+                  }`}
+                >
+                  {reg}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="jauvi-card p-5 space-y-2">
+            <div className="text-xs font-bold text-[#142B45]">
+              Curated Public-Health Reference Entries per Region (JAUVI Registry — NOT disease prevalence)
+            </div>
+            <div className="h-48">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={data.regional_profiles}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E5EDF2" />
+                  <XAxis dataKey="region" tick={{ fontSize: 10 }} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 10 }} />
+                  <Tooltip />
+                  <Bar dataKey="reference_count" name="Reference entries in app" fill="#087F8C" radius={[6, 6, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {data.regional_profiles
+              .filter((r) => selectedRegion === 'All' || r.region === selectedRegion)
+              .map((r) => (
+                <div key={r.region} className="jauvi-card p-5 space-y-2 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-sm text-[#142B45]">{r.region}</span>
+                    <StatusBadge label={r.year} tone="teal" />
+                  </div>
+                  <div className="text-[#087F8C] font-semibold">{r.focus}</div>
+                  <p className="text-[#334E68] leading-relaxed">{r.accessibility_note}</p>
+                  <div className="text-[11px] text-[#52677C] space-y-1 pt-2 border-t border-[#EDF2F6]">
+                    <div><strong>Population:</strong> {r.population}</div>
+                    <div><strong>Sources:</strong> {r.sources}</div>
+                    <div><strong>Limitations:</strong> {r.limitations}</div>
+                  </div>
+                </div>
+              ))}
+          </div>
+        </section>
+      )}
 
       {/* Global Context & Statistics (No Invented Numbers) */}
       <section className="space-y-3">

@@ -76,12 +76,94 @@ EDUCATION_SECTIONS = [
 ]
 
 
+REGIONAL_PROFILES = [
+    {
+        "region": "India",
+        "focus": "Neonatal hyperbilirubinemia screening & viral hepatitis prevention",
+        "sources": "MoHFW India (FBNC & NVHCP), WHO India",
+        "year": "2023–2024",
+        "population": "Adults, children & newborns across rural and urban states",
+        "definition": "National programme context covering Facility-Based Newborn Care (SNCUs) and viral hepatitis control.",
+        "accessibility_note": "Disparities persist between tertiary urban hospitals and rural/primary health centers for timely serum TSB testing and phototherapy.",
+        "limitations": "Programmatic guidance; state-specific prevalence percentages require direct MoHFW/NFHS registry citations.",
+        "reference_count": 3,
+    },
+    {
+        "region": "Other Asian Countries",
+        "focus": "Neonatal bilirubin awareness, G6PD considerations & hepatitis B immunization",
+        "sources": "WHO SEARO & WPRO, peer-reviewed neonatal guidelines",
+        "year": "2022–2024",
+        "population": "South, Southeast & East Asian populations",
+        "definition": "Regional public-health summaries highlighting screening access and genetic risk factors such as G6PD deficiency.",
+        "accessibility_note": "Variable access to transcutaneous bilirubinometers (TcB) and calibrated phototherapy outside major cities.",
+        "limitations": "Broad multi-country grouping; individual national protocols vary significantly.",
+        "reference_count": 2,
+    },
+    {
+        "region": "Africa",
+        "focus": "Severe neonatal jaundice burden & delayed referral pathways",
+        "sources": "WHO AFRO, UNICEF, Olusanya et al. (2015)",
+        "year": "2015–2023",
+        "population": "Sub-Saharan and North African newborns & caregivers",
+        "definition": "Published analyses documenting preventable morbidity linked to late detection and limited phototherapy infrastructure.",
+        "accessibility_note": "Rural birth settings and skin-pigmentation visual-inspection challenges heighten the need for objective bilirubin measurement.",
+        "limitations": "Under-reporting occurs in home births without laboratory confirmation.",
+        "reference_count": 2,
+    },
+    {
+        "region": "Europe",
+        "focus": "Standardized hospital TSB/TcB screening & adult hepatology pathways",
+        "sources": "WHO Europe, ECDC, NICE Neonatal Jaundice guidance",
+        "year": "2022–2024",
+        "population": "European newborns, children & adults",
+        "definition": "National guideline frameworks pairing hour-specific bilirubin monitoring with structured postnatal follow-up.",
+        "accessibility_note": "Widespread hospital access to lab testing; migrant and rural pockets still benefit from multilingual education.",
+        "limitations": "Thresholds differ slightly between NICE, AAP, and national European societies.",
+        "reference_count": 2,
+    },
+    {
+        "region": "North America",
+        "focus": "AAP 2022 neonatal thresholds & CDC viral hepatitis surveillance",
+        "sources": "AAP (2022), CDC (2024)",
+        "year": "2022–2024",
+        "population": "Infants ≥35 weeks gestation & general adult population",
+        "definition": "Published hour-specific TSB/TcB phototherapy guidance and viral hepatitis testing recommendations.",
+        "accessibility_note": "High clinical testing access; equity gaps remain for uninsured and rural households.",
+        "limitations": "AAP 2022 guidelines should not be applied blindly worldwide without local clinical adaptation.",
+        "reference_count": 2,
+    },
+    {
+        "region": "South America",
+        "focus": "Maternal-newborn screening & hepatitis A/B public-health programs",
+        "sources": "PAHO / WHO Americas",
+        "year": "2022–2024",
+        "population": "Adults, children & newborns across Latin America",
+        "definition": "Regional postnatal care and viral hepatitis awareness frameworks.",
+        "accessibility_note": "Geographic barriers in remote/Amazonian regions increase reliance on community-worker awareness and timely referral.",
+        "limitations": "Country-specific registries vary; verify local Ministry of Health bulletins before citing rates.",
+        "reference_count": 1,
+    },
+    {
+        "region": "Australia & Oceania",
+        "focus": "Multicultural newborn care & remote telehealth referral",
+        "sources": "Australian/NZ perinatal health frameworks, WHO WPRO",
+        "year": "2022–2024",
+        "population": "Urban, rural & remote Pacific/Oceanic communities",
+        "definition": "Postnatal bilirubin monitoring adapted for remote and island healthcare logistics.",
+        "accessibility_note": "Strong tertiary networks paired with remote-area transport considerations.",
+        "limitations": "High-level context summary; no fabricated national statistics asserted.",
+        "reference_count": 1,
+    },
+]
+
+
 @router.get("/overview")
 def get_info_overview(db: Session = Depends(get_db)):
     guidelines = db.query(ResearchMetadata).filter(ResearchMetadata.category == "guideline").all()
     stats = db.query(ResearchMetadata).filter(ResearchMetadata.category == "global_stat").all()
     return {
         "education_sections": EDUCATION_SECTIONS,
+        "regional_profiles": REGIONAL_PROFILES,
         "guidelines": [
             {
                 "code": g.code,

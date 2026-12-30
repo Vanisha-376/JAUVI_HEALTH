@@ -50,6 +50,13 @@ npm run dev
 ```
 - Web App: http://localhost:5173
 
+For production, set `VITE_API_BASE` to the deployed backend origin at frontend build time.
+General-user sign-in uses an email verification code; configure the backend SMTP settings
+listed in [API_DOCUMENTATION.md](./docs/API_DOCUMENTATION.md). The Vite local development
+login can instead accept any syntactically valid email and use the shared synthetic demo
+account when `JAUVI_DEMO_EMAIL_LOGIN_ENABLED=true` is set for a development backend. This
+does not verify or store the entered email and is disabled in production.
+
 Or run `scripts/start_local.ps1` to launch both servers together.
 
 ---

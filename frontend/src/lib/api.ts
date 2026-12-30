@@ -3,6 +3,9 @@ const API_BASE = (import.meta.env.VITE_API_BASE || '').replace(/\/$/, '');
 
 function buildUrl(path: string): string {
   if (/^https?:\/\//i.test(path)) return path;
+  if (import.meta.env.PROD && !API_BASE && path.startsWith('/api/')) {
+    throw new ApiError('Backend API URL is not configured for this production build.', 0);
+  }
   return `${API_BASE}${path}`;
 }
 

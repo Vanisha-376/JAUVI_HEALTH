@@ -46,8 +46,19 @@ class Settings:
     UPLOAD_DIR: Path = Path(os.getenv("JAUVI_UPLOAD_DIR", str(BASE_DIR / "storage" / "uploads")))
     BACKUP_DIR: Path = BASE_DIR / "storage" / "backups"
     ML_ARTIFACTS_DIR: Path = BASE_DIR / "ml" / "artifacts"
+    SMTP_HOST: str = os.getenv("JAUVI_SMTP_HOST", "")
+    SMTP_PORT: int = int(os.getenv("JAUVI_SMTP_PORT", "587"))
+    SMTP_USERNAME: str = os.getenv("JAUVI_SMTP_USERNAME", "")
+    SMTP_PASSWORD: str = os.getenv("JAUVI_SMTP_PASSWORD", "")
+    SMTP_FROM_EMAIL: str = os.getenv("JAUVI_SMTP_FROM_EMAIL", "")
+    SMTP_STARTTLS: bool = os.getenv("JAUVI_SMTP_STARTTLS", "true").lower() in {"1", "true", "yes"}
+    LOGIN_CODE_TTL_MINUTES: int = int(os.getenv("JAUVI_LOGIN_CODE_TTL_MINUTES", "10"))
 
     SEED_DEMO_DATA: bool = os.getenv("JAUVI_SEED_DEMO_DATA", "true").lower() in {"1", "true", "yes"}
+    DEMO_EMAIL_LOGIN_ENABLED: bool = os.getenv(
+        "JAUVI_DEMO_EMAIL_LOGIN_ENABLED",
+        "true" if os.getenv("JAUVI_ENV", "development").lower() == "development" else "false",
+    ).lower() in {"1", "true", "yes"}
 
     def __init__(self) -> None:
         self.UPLOAD_DIR.mkdir(parents=True, exist_ok=True)

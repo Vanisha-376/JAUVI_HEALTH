@@ -5,12 +5,25 @@ Interactive OpenAPI / Swagger UI: `http://127.0.0.1:8000/docs`
 
 All protected endpoints require `Authorization: Bearer <access_token>`.
 
+## Production email configuration
+
+Set `JAUVI_SMTP_HOST`, `JAUVI_SMTP_PORT`, `JAUVI_SMTP_USERNAME`, `JAUVI_SMTP_PASSWORD`, and
+`JAUVI_SMTP_FROM_EMAIL` in the backend deployment environment. `JAUVI_SMTP_STARTTLS` must be
+enabled. Never commit SMTP credentials. In development only, sign-in and recovery codes are
+returned as demo previews; production responses never contain those codes.
+
+For production frontend builds, configure `VITE_API_BASE` with the deployed backend origin.
+The Vite development server proxies `/api` to `http://127.0.0.1:8000`.
+
 | Module | Method | Endpoint | Access | Purpose |
 |---|---|---|---|---|
 | System | `GET` | `/api/health` | Public | Health check & safety disclaimer |
 | Dashboard | `GET` | `/api/dashboard/summary` | Auth | Role-scoped overview counts, profiles, assessments, reminders |
 | **1. Auth** | `POST` | `/api/auth/register` | Public | Register safe public roles only (`general_user`, `patient`, `caregiver`) |
-| 1. Auth | `POST` | `/api/auth/login` | Public | Verify scrypt hash, issue JWT & create revocable session |
+| 1. Auth | `POST` | `/api/auth/demo-login` | Local development only | With `JAUVI_DEMO_EMAIL_LOGIN_ENABLED=true`, accept a syntactically valid email and issue a session for the shared synthetic patient demo account; the entered email is not verified or stored |
+| 1. Auth | `POST` | `/api/auth/login-code/request` | Public | Send a time-limited email code to an eligible public account; non-production returns a demo-only code |
+| 1. Auth | `POST` | `/api/auth/login-code/verify` | Public | Verify one-time email code, issue JWT & create revocable session |
+| 1. Auth | `POST` | `/api/auth/login` | Public | Verify password, issue JWT & create revocable session (Admin and existing password-based accounts) |
 | 1. Auth | `POST` | `/api/auth/logout` | Auth | Revoke current JWT session `jti` |
 | 1. Auth | `POST` | `/api/auth/password-reset/request` | Public | Issue time-limited hashed reset token |
 | 1. Auth | `POST` | `/api/auth/password-reset/confirm` | Public | Confirm token, update password, revoke all active sessions |

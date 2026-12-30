@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ShieldCheck, Lock, Eye, ArrowRight, CheckCircle2, KeyRound } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Eye, KeyRound, Lock, Mail, ShieldCheck } from 'lucide-react';
 import { JauviLogo } from '../components/JauviLogo';
 import { apiFetch, setToken } from '../lib/api';
 import type { User } from '../types';
@@ -16,33 +16,86 @@ const DEMO_ACCOUNTS = [
   { label: 'Admin (Demo)', email: 'admin.demo@jauvi.health', pw: 'Admin@Jauvi2026!', role: 'System & Audit' },
 ];
 
+type AuthTab = 'email' | 'password' | 'register' | 'reset';
+
 export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated }) => {
-  const [tab, setTab] = useState<'login' | 'register' | 'reset'>('login');
+  const isLocalDemo = import.meta.env.DEV;
+  const [tab, setTab] = useState<AuthTab>('email');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [role, setRole] = useState('patient');
   const [consent, setConsent] = useState(false);
+
+  // OTP (production email-only flow)
+  const [otpCode, setOtpCode] = useState('');
+  const [otpRequested, setOtpRequested] = useState(false);
+  const [demoOtpPreview, setDemoOtpPreview] = useState<string | null>(null);
+
+  // Password reset
   const [resetCode, setResetCode] = useState('');
   const [demoResetPreview, setDemoResetPreview] = useState<string | null>(null);
   const [newPassword, setNewPassword] = useState('');
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const handleLogin = async (loginEmail = email, loginPw = password) => {
+  const resetMessages = () => {
     setError(null);
     setNotice(null);
+  };
+
+  // Easiest default login: just enter ANY email and click Continue!
+  const handleQuickEmailSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    resetMessages();
+    setLoading(true);
+    try {
+      if (isLocalDemo) {
+        // Local dev: instant entry to the shared synthetic Patient demo account (never grants Admin/Doctor).
+        const res = await apiFetch<{ access_token: string; user: User }>('/api/auth/demo-login', {
+          method: 'POST',
+          body: JSON.stringify({ email }),
+        });
+        setToken(res.access_token);
+        onAuthenticated(res.user);
+      } else if (!otpRequested) {
+        // Production: require verified 6-digit email code (no silent unverified access).
+        const res = await apiFetch<{ message: string; demo_code?: string }>('/api/auth/login-code/request', {
+          method: 'POST',
+          body: JSON.stringify({ email }),
+        });
+        setNotice(res.message);
+        setDemoOtpPreview(res.demo_code ?? null);
+        setOtpRequested(true);
+      } else {
+        const res = await apiFetch<{ access_token: string; user: User }>('/api/auth/login-code/verify', {
+          method: 'POST',
+          body: JSON.stringify({ email, code: otpCode }),
+        });
+        setToken(res.access_token);
+        onAuthenticated(res.user);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to sign in. Please check your email and try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePasswordLogin = async (loginEmail = email, loginPw = password) => {
+    resetMessages();
     setLoading(true);
     try {
       const res = await apiFetch<{ access_token: string; user: User }>('/api/auth/login', {
         method: 'POST',
-        body: JSON.stringify({ email: loginEmail, password: loginPw }),
+        body: JSON.stringify({ email: loginEmail, password: loginPw, login_type: 'password' }),
       });
       setToken(res.access_token);
       onAuthenticated(res.user);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Sign-in failed.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Invalid email or password.');
     } finally {
       setLoading(false);
     }
@@ -50,10 +103,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated }) => {
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
-    setNotice(null);
+    resetMessages();
     if (!consent) {
-      setError('Please accept the medical safety disclaimer and privacy notice to continue.');
+      setError('Please accept the medical safety disclaimer and privacy notice to create an account.');
       return;
     }
     setLoading(true);
@@ -78,8 +130,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated }) => {
   };
 
   const handleRequestReset = async () => {
-    setError(null);
-    setNotice(null);
+    resetMessages();
     setLoading(true);
     try {
       const res = await apiFetch<{ message: string; demo_recovery_code?: string }>('/api/auth/password-reset/request', {
@@ -87,7 +138,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated }) => {
         body: JSON.stringify({ email }),
       });
       setNotice(res.message);
-      if (res.demo_recovery_code) setDemoResetPreview(res.demo_recovery_code);
+      setDemoResetPreview(res.demo_recovery_code ?? null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not request recovery code.');
     } finally {
@@ -97,8 +148,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated }) => {
 
   const handleConfirmReset = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
-    setNotice(null);
+    resetMessages();
     setLoading(true);
     try {
       const res = await apiFetch<{ message: string }>('/api/auth/password-reset/confirm', {
@@ -106,8 +156,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated }) => {
         body: JSON.stringify({ email, reset_token: resetCode, new_password: newPassword }),
       });
       setNotice(res.message);
-      setTab('login');
       setDemoResetPreview(null);
+      setResetCode('');
+      setNewPassword('');
+      setTab('password');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Password reset failed.');
     } finally {
@@ -118,15 +170,15 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated }) => {
   return (
     <div className="min-h-screen bg-[#F5F8FA] flex flex-col lg:flex-row">
       {/* Left Brand Panel */}
-      <div className="lg:w-[46%] bg-[#142B45] text-white p-8 lg:p-14 flex flex-col justify-between relative overflow-hidden">
+      <aside className="lg:w-[44%] bg-[#142B45] text-white p-8 lg:p-12 flex flex-col justify-between relative overflow-hidden">
         <div className="absolute -bottom-24 -right-24 w-72 h-72 rounded-full bg-[#087F8C]/25 blur-2xl pointer-events-none" />
         <div className="absolute top-12 right-12 w-24 h-24 rounded-full bg-[#E9B949]/15 blur-xl pointer-events-none" />
 
         <div className="relative z-10">
           <JauviLogo size={46} darkBg subtitle="Vision of Care" />
-          <div className="mt-10 lg:mt-14 max-w-lg">
-            <span className="inline-block px-3 py-1 rounded-full bg-[#087F8C]/30 border border-[#087F8C] text-[#CFE6EA] text-xs font-semibold tracking-wide mb-5">
-              Ten Integrated Modules · Research Prototype
+          <div className="mt-8 lg:mt-12 max-w-lg">
+            <span className="inline-block px-3 py-1 rounded-full bg-[#087F8C]/30 border border-[#087F8C] text-[#CFE6EA] text-xs font-semibold tracking-wide mb-4">
+              Global Multimodal Jaundice Intelligence · 10 Modules
             </span>
             <h1 className="font-display text-3xl lg:text-4xl font-extrabold text-white leading-tight">
               See the Signs.
@@ -135,60 +187,72 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated }) => {
               <br />
               Take Action.
             </h1>
-            <p className="mt-5 text-[#CFE6EA] text-sm lg:text-base leading-relaxed">
-              An accessible, explainable and uncertainty-aware multimodal jaundice health-support platform designed for
-              adults, children, and newborns — with real OpenCV image-quality checks, medical report verification, and
-              multilingual guidance in English, Tamil, and Hindi.
+            <p className="mt-4 text-[#CFE6EA] text-sm lg:text-base leading-relaxed">
+              An accessible, explainable, and uncertainty-aware jaundice health-support platform for adults, children,
+              and newborns — with OpenCV image-quality gating, verified lab reports, global research, and English,
+              Tamil, and Hindi guidance.
             </p>
           </div>
         </div>
 
-        <div className="relative z-10 mt-10 space-y-3 text-xs text-[#CFE6EA]">
+        <div className="relative z-10 mt-8 space-y-2.5 text-xs text-[#CFE6EA]">
           <div className="flex items-center gap-2.5">
             <Eye className="w-4 h-4 text-[#E9B949] shrink-0" />
-            <span>Multi-region visual observation with strict image-quality gating</span>
+            <span>Multi-region visual observations with strict image-quality gating</span>
           </div>
           <div className="flex items-center gap-2.5">
             <ShieldCheck className="w-4 h-4 text-[#E9B949] shrink-0" />
-            <span>Separate adult ML & AAP 2022–aligned neonatal guideline workflows</span>
+            <span>Separate adult ML benchmark & AAP 2022–aligned newborn workflow</span>
           </div>
           <div className="flex items-center gap-2.5">
             <Lock className="w-4 h-4 text-[#E9B949] shrink-0" />
-            <span>Role-based access, scrypt hashing, session revocation & audit trails</span>
+            <span>RBAC, scrypt hashing, session revocation & audit trails</span>
           </div>
           <p className="pt-4 border-t border-white/10 text-[11px] text-[#9FB3C8]">
-            Medical Safety Boundary: JAUVI HEALTH is NOT a diagnostic medical device. A camera cannot confirm or rule out
-            jaundice or replace bilirubin blood testing and clinical evaluation.
+            Medical Safety Boundary: JAUVI HEALTH is a research & healthcare-support prototype, NOT a diagnostic device.
+            Camera observations cannot confirm or rule out jaundice or replace bilirubin measurement.
           </p>
         </div>
-      </div>
+      </aside>
 
-      {/* Right Form Panel */}
-      <div className="flex-1 flex items-center justify-center p-6 sm:p-10">
-        <div className="w-full max-w-md space-y-6">
-          <div className="jauvi-card p-6 sm:p-8 shadow-sm">
+      {/* Right Login / Register Panel */}
+      <main className="flex-1 flex items-center justify-center p-6 sm:p-10">
+        <div className="w-full max-w-md space-y-5">
+          <section className="jauvi-card p-6 sm:p-8 shadow-sm" aria-labelledby="auth-heading">
+            <h2 id="auth-heading" className="text-xl font-bold text-[#142B45] mb-1">
+              Welcome to JAUVI HEALTH
+            </h2>
+            <p className="text-xs text-[#52677C] mb-5">
+              Sign in simply with any email in local demo mode, or use password, registration, or recovery below.
+            </p>
+
             {/* Tabs */}
-            <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#F5F8FA] border border-[#DDE6EC] mb-6" role="tablist">
-              {[
-                { k: 'login', label: 'Sign In' },
+            <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-[#F5F8FA] border border-[#DDE6EC] mb-5" role="tablist">
+              {([
+                { k: 'email', label: 'Email' },
+                { k: 'password', label: 'Password' },
                 { k: 'register', label: 'Register' },
-                { k: 'reset', label: 'Recovery' },
-              ].map((t) => (
+                { k: 'reset', label: 'Reset' },
+              ] as Array<{ k: AuthTab; label: string }>).map((item) => (
                 <button
-                  key={t.k}
+                  key={item.k}
                   type="button"
                   role="tab"
-                  aria-selected={tab === t.k}
+                  aria-selected={tab === item.k}
                   onClick={() => {
-                    setTab(t.k as 'login' | 'register' | 'reset');
-                    setError(null);
-                    setNotice(null);
+                    setTab(item.k);
+                    resetMessages();
+                    setOtpCode('');
+                    setOtpRequested(false);
+                    setDemoOtpPreview(null);
                   }}
-                  className={`py-2 rounded-lg text-xs sm:text-sm font-semibold transition ${
-                    tab === t.k ? 'bg-white text-[#142B45] shadow-sm border border-[#DDE6EC]' : 'text-[#52677C] hover:text-[#142B45]'
+                  className={`py-2 rounded-lg text-xs font-semibold transition ${
+                    tab === item.k
+                      ? 'bg-white text-[#142B45] shadow-sm border border-[#DDE6EC]'
+                      : 'text-[#52677C] hover:text-[#142B45]'
                   }`}
                 >
-                  {t.label}
+                  {item.label}
                 </button>
               ))}
             </div>
@@ -199,25 +263,101 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated }) => {
               </div>
             )}
             {notice && (
-              <div className="mb-4 p-3 rounded-xl bg-[#E6F4F5] border border-[#B4DDE1] text-[#06636E] text-xs font-medium">
-                {notice}
+              <div aria-live="polite" className="mb-4 p-3 rounded-xl bg-[#E6F4F5] border border-[#B4DDE1] text-[#06636E] text-xs font-medium">
+                <p className="m-0">{notice}</p>
+                {demoOtpPreview && (
+                  <p className="mt-1.5 mb-0 flex items-center gap-1.5">
+                    <KeyRound className="w-3.5 h-3.5" />
+                    Demo verification code: <strong className="tracking-widest">{demoOtpPreview}</strong>
+                  </p>
+                )}
               </div>
             )}
 
-            {tab === 'login' && (
+            {/* TAB 1: Quick Email Sign-In (default — simplest!) */}
+            {tab === 'email' && (
+              <form onSubmit={handleQuickEmailSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[#142B45] mb-1.5" htmlFor="quick-email">
+                    Enter your email address
+                  </label>
+                  <div className="relative">
+                    <Mail className="w-4 h-4 text-[#627D98] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      id="quick-email"
+                      type="email"
+                      autoComplete="email"
+                      required
+                      value={email}
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        setOtpRequested(false);
+                        setOtpCode('');
+                        setDemoOtpPreview(null);
+                        resetMessages();
+                      }}
+                      placeholder="you@example.com"
+                      className="jauvi-input !pl-9"
+                    />
+                  </div>
+                </div>
+
+                {isLocalDemo ? (
+                  <p className="text-[11px] text-[#52677C] bg-[#F5F8FA] border border-[#E5EDF2] rounded-xl p-3 leading-relaxed">
+                    <strong>Simple Demo Sign-In:</strong> Enter any email address to jump straight in as a{' '}
+                    <strong>Patient (Demo)</strong>. For safety, this never grants Admin or Doctor permissions and
+                    uses synthetic demo records only.
+                  </p>
+                ) : (
+                  otpRequested && (
+                    <div>
+                      <label className="block text-xs font-semibold text-[#142B45] mb-1.5" htmlFor="quick-otp">
+                        6-digit email verification code
+                      </label>
+                      <input
+                        id="quick-otp"
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={6}
+                        pattern="[0-9]{6}"
+                        required
+                        value={otpCode}
+                        onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                        placeholder="000000"
+                        className="jauvi-input tracking-widest"
+                      />
+                    </div>
+                  )
+                )}
+
+                <button type="submit" disabled={loading} className="w-full jauvi-btn-primary py-2.5 text-sm flex items-center justify-center gap-2">
+                  {loading
+                    ? 'Signing in...'
+                    : isLocalDemo
+                    ? 'Continue with Email'
+                    : otpRequested
+                    ? 'Verify Code & Continue'
+                    : 'Send Verification Code'}
+                  {!loading && <ArrowRight className="w-4 h-4" />}
+                </button>
+              </form>
+            )}
+
+            {/* TAB 2: Password Login (Admin, Doctor, Researcher, Patient, Caregiver) */}
+            {tab === 'password' && (
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  handleLogin();
+                  handlePasswordLogin();
                 }}
                 className="space-y-4"
               >
                 <div>
-                  <label className="block text-xs font-semibold text-[#142B45] mb-1.5" htmlFor="login-email">
+                  <label className="block text-xs font-semibold text-[#142B45] mb-1.5" htmlFor="pw-email">
                     Email address
                   </label>
                   <input
-                    id="login-email"
+                    id="pw-email"
                     type="email"
                     required
                     value={email}
@@ -227,11 +367,11 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated }) => {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#142B45] mb-1.5" htmlFor="login-password">
+                  <label className="block text-xs font-semibold text-[#142B45] mb-1.5" htmlFor="pw-password">
                     Password
                   </label>
                   <input
-                    id="login-password"
+                    id="pw-password"
                     type="password"
                     required
                     value={password}
@@ -242,11 +382,12 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated }) => {
                 </div>
                 <button type="submit" disabled={loading} className="w-full jauvi-btn-primary py-2.5 text-sm flex items-center justify-center gap-2">
                   {loading ? 'Signing in...' : 'Sign In Securely'}
-                  <ArrowRight className="w-4 h-4" />
+                  {!loading && <ArrowRight className="w-4 h-4" />}
                 </button>
               </form>
             )}
 
+            {/* TAB 3: Public Registration */}
             {tab === 'register' && (
               <form onSubmit={handleRegister} className="space-y-3.5">
                 <div>
@@ -271,7 +412,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated }) => {
                     <option value="general_user">General User (Awareness)</option>
                   </select>
                   <p className="text-[11px] text-[#627D98] mt-1">
-                    Clinical, researcher & admin privileges require administrator verification and cannot be self-assigned.
+                    Clinical, researcher & admin privileges require administrator approval.
                   </p>
                 </div>
                 <div>
@@ -283,7 +424,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated }) => {
                 <label className="flex items-start gap-2.5 text-xs text-[#334E68] cursor-pointer pt-1">
                   <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 accent-[#087F8C]" />
                   <span>
-                    I understand JAUVI HEALTH is a healthcare-support & research prototype (NOT a diagnostic device) and consent to minimal local data storage for my profiles.
+                    I understand JAUVI HEALTH is a healthcare-support & research prototype (NOT a diagnostic device) and consent to minimal local storage for my profiles.
                   </span>
                 </label>
                 <button type="submit" disabled={loading} className="w-full jauvi-btn-primary py-2.5 text-sm">
@@ -292,6 +433,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated }) => {
               </form>
             )}
 
+            {/* TAB 4: Password Recovery */}
             {tab === 'reset' && (
               <form onSubmit={handleConfirmReset} className="space-y-3.5">
                 <div>
@@ -328,14 +470,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated }) => {
                 </button>
               </form>
             )}
-          </div>
+          </section>
 
-          {/* Clearly Labelled Demo Quick-Access */}
-          <div className="jauvi-card p-4 bg-[#FFFFFF]">
+          {/* One-Click Demo Role Access */}
+          <div className="jauvi-card p-4 bg-white">
             <div className="flex items-center justify-between mb-2.5">
               <span className="text-xs font-bold text-[#142B45] flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-[#087F8C]" />
-                Evaluation Demo Accounts (Synthetic Data)
+                One-Click Role Demos (Synthetic Data)
               </span>
               <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#FDF5DF] text-[#7A5904] border border-[#E9B949]">
                 DEMO ONLY
@@ -347,7 +489,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated }) => {
                   key={acc.email}
                   type="button"
                   disabled={loading}
-                  onClick={() => handleLogin(acc.email, acc.pw)}
+                  onClick={() => handlePasswordLogin(acc.email, acc.pw)}
                   className="text-left px-3 py-2 rounded-lg border border-[#DDE6EC] hover:border-[#087F8C] hover:bg-[#E6F4F5]/50 transition"
                 >
                   <div className="text-xs font-semibold text-[#142B45]">{acc.label}</div>
@@ -357,7 +499,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated }) => {
             </div>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 };

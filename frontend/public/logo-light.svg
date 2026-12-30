@@ -1,0 +1,10 @@
+<svg width="260" height="64" viewBox="0 0 260 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="#FFFFFF" stroke="#DDE6EC" stroke-width="2"/>
+  <path d="M11 33C15.5 45.5 23.8 51.5 32.5 51.5C43.2 51.5 50.8 44.5 54 33" stroke="#087F8C" stroke-width="4.2" stroke-linecap="round"/>
+  <path d="M12 31C17.2 21.8 24.4 17 32 17C39.6 17 46.8 21.8 52 31C46.8 39.2 39.6 43.5 32 43.5C24.4 43.5 17.2 39.2 12 31Z" fill="#F5F8FA" stroke="#087F8C" stroke-width="2.8" stroke-linejoin="round"/>
+  <circle cx="32" cy="30.2" r="8.2" fill="#E9B949"/>
+  <circle cx="32" cy="30.2" r="3.8" fill="#142B45"/>
+  <circle cx="34.8" cy="27.5" r="1.5" fill="#FFFFFF"/>
+  <text x="76" y="34" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="800" fill="#142B45">JAUVI <tspan fill="#087F8C">HEALTH</tspan></text>
+  <text x="77" y="50" font-family="system-ui, -apple-system, sans-serif" font-size="9.5" font-weight="700" letter-spacing="2" fill="#52677C">VISION OF CARE</text>
+</svg>

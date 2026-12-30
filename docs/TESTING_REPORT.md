@@ -28,3 +28,13 @@
 ## 4. Known Scope Limitations
 - Live browser WebRTC webcam capture & Web Speech STT/TTS require an interactive browser session on `https://` or `http://localhost` (graceful upload/text fallbacks included).
 - Image OCR requires Tesseract binary on the host OS; text-selectable PDFs work out of the box via the built-in PDF stream parser.
+
+## 5. Authentication Phase Update (2026-12-31)
+
+- Added one-time email-code verification for general accounts, with hashed codes, expiry, attempt limits, one-time use, and generic responses that avoid account enumeration.
+- Added explicitly enabled local-only email demo login. Any syntactically valid email opens the shared synthetic patient demo account; the entered email is not stored, the account cannot gain Admin privileges, and the endpoint rejects production or disabled configurations.
+- Admin sign-in remains password-protected. Production email delivery requires SMTP environment configuration; code previews are development-only.
+- Registration no longer treats consent as accepted when the API caller omits the consent field.
+- Backend end-to-end suite: **4 / 4 passed**, including OTP success, replay rejection, passwordless endpoint rejection, Admin password login, and password recovery.
+- Frontend TypeScript check and production build: **passed**. The built JavaScript chunk remains above Vite's 500 kB advisory threshold.
+- Deployment is **not verified**: the Render API and web URLs currently configured in the project returned HTTP 404 during this audit. A working deployed API URL and production SMTP configuration are still required.
