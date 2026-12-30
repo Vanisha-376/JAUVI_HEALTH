@@ -13,6 +13,8 @@ venv/
 
 # Local DB & Storage
 *.db
+*.db-shm
+*.db-wal
 *.sqlite3
 backend/storage/
 backups/
