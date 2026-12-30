@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>JAUVI HEALTH — Competition Poster</title>
+  <style>
+    body { margin: 0; font-family: 'Segoe UI', system-ui, sans-serif; background: #E9EFF4; color: #142B45; }
+    .poster { max-width: 1120px; margin: 24px auto; background: #FFFFFF; border: 2px solid #142B45; box-shadow: 0 20px 45px rgba(20,43,69,0.14); }
+    .header { background: #142B45; color: #FFFFFF; padding: 32px 42px; display: flex; align-items: center; justify-content: space-between; border-bottom: 8px solid #E9B949; }
+    .brand { display: flex; align-items: center; gap: 22px; }
+    .title { font-size: 38px; font-weight: 800; letter-spacing: -0.5px; margin: 0; }
+    .title span { color: #54C4D0; }
+    .tagline { color: #E9B949; font-size: 15px; font-weight: 700; margin-top: 6px; letter-spacing: 0.4px; }
+    .badge { background: #087F8C; padding: 8px 14px; border-radius: 999px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; padding: 28px 36px; }
+    .card { background: #F5F8FA; border: 1px solid #DDE6EC; border-top: 4px solid #087F8C; border-radius: 12px; padding: 18px 20px; }
+    .card.gold { border-top-color: #E9B949; }
+    .card h2 { font-size: 15px; text-transform: uppercase; letter-spacing: 0.6px; color: #087F8C; margin: 0 0 10px; }
+    .card p, .card li { font-size: 13px; line-height: 1.5; color: #243B53; }
+    .card ul { margin: 0; padding-left: 18px; }
+    .span2 { grid-column: span 2; }
+    .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px; }
+    .metric { background: #FFFFFF; border: 1px solid #DDE6EC; border-radius: 10px; padding: 10px; text-align: center; }
+    .metric strong { display: block; font-size: 20px; color: #087F8C; }
+    .metric span { font-size: 10.5px; color: #52677C; font-weight: 600; }
+    .footer { background: #FDF5DF; border-top: 2px solid #E9B949; padding: 14px 36px; font-size: 12px; color: #5C4A00; display: flex; justify-content: space-between; font-weight: 600; }
+    @media print { body { background: #fff; } .poster { margin: 0; box-shadow: none; } }
+  </style>
+</head>
+<body>
+  <div class="poster">
+    <header class="header">
+      <div class="brand">
+        <svg width="74" height="74" viewBox="0 0 64 64" fill="none">
+          <rect x="2" y="2" width="60" height="60" rx="16" fill="#1D3A5B" stroke="#2B4E75" stroke-width="2"/>
+          <path d="M11 33C15.5 45.5 23.8 51.5 32.5 51.5C43.2 51.5 50.8 44.5 54 33" stroke="#087F8C" stroke-width="4.2" stroke-linecap="round"/>
+          <path d="M12 31C17.2 21.8 24.4 17 32 17C39.6 17 46.8 21.8 52 31C46.8 39.2 39.6 43.5 32 43.5C24.4 43.5 17.2 39.2 12 31Z" fill="#142B45" stroke="#087F8C" stroke-width="2.8" stroke-linejoin="round"/>
+          <circle cx="32" cy="30.2" r="8.2" fill="#E9B949"/>
+          <circle cx="32" cy="30.2" r="3.8" fill="#142B45"/>
+          <circle cx="34.8" cy="27.5" r="1.5" fill="#FFFFFF"/>
+        </svg>
+        <div>
+          <h1 class="title">JAUVI <span>HEALTH</span></h1>
+          <div class="tagline">See the Signs. Understand the Risk. Take Action. &nbsp;|&nbsp; VISION OF CARE</div>
+        </div>
+      </div>
+      <div class="badge">10 Integrated Modules · Research Prototype</div>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <h2>1. Problem & Motivation</h2>
+        <p>Jaundice signals elevated bilirubin across adults, children, and newborns. Visual estimation alone is unreliable across lighting and skin pigmentation, while delayed care risks preventable complications.</p>
+      </div>
+      <div class="card gold">
+        <h2>2. Key Innovation: Reliability Scorecard</h2>
+        <p>Explicitly separates <strong>information completeness & quality</strong> (image clarity, lighting, verified labs, missing fields, validation status) from medical risk — outputting <em>inconclusive</em> when data is insufficient.</p>
+      </div>
+      <div class="card">
+        <h2>3. Strict Medical Safety</h2>
+        <ul>
+          <li>Not a diagnostic medical device.</li>
+          <li>Camera cannot confirm or rule out jaundice.</li>
+          <li>Hard separation: Adult ML vs AAP 2022–aligned neonatal workflow.</li>
+        </ul>
+      </div>
+
+      <div class="card span2">
+        <h2>4. Ten Integrated Engineering Modules</h2>
+        <div class="metrics" style="grid-template-columns: repeat(5, 1fr);">
+          <div class="metric"><strong>M1</strong><span>Smart Access & RBAC</span></div>
+          <div class="metric"><strong>M2</strong><span>Global Intel (WHO/AAP)</span></div>
+          <div class="metric"><strong>M3</strong><span>Age-Specific Profiles</span></div>
+          <div class="metric"><strong>M4</strong><span>OpenCV Camera IQA</span></div>
+          <div class="metric"><strong>M5</strong><span>Report OCR + Verify</span></div>
+          <div class="metric"><strong>M6</strong><span>Age-Specific AI + XAI</span></div>
+          <div class="metric"><strong>M7</strong><span>Patient Monitoring</span></div>
+          <div class="metric"><strong>M8</strong><span>EN/TA/HI Assistant</span></div>
+          <div class="metric"><strong>M9</strong><span>Fairness Research</span></div>
+          <div class="metric"><strong>M10</strong><span>PDF/Admin/Security</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>5. Accessibility & Security</h2>
+        <ul>
+          <li>English, தமிழ் (Tamil), हिन्दी (Hindi)</li>
+          <li>Simple Mode & Professional Mode</li>
+          <li>Voice input & read-aloud TTS</li>
+          <li>scrypt, PyJWT sessions, RBAC, Audit Logs</li>
+        </ul>
+      </div>
+
+      <div class="card span2">
+        <h2>6. Experimental Benchmark (Synthetic Adult Dataset, n=2,400, Held-Out Test=360)</h2>
+        <div class="metrics">
+          <div class="metric"><strong>0.943</strong><span>ROC-AUC (GradBoost)</span></div>
+          <div class="metric"><strong>0.909</strong><span>Sensitivity</span></div>
+          <div class="metric"><strong>0.971</strong><span>Specificity</span></div>
+          <div class="metric"><strong>0.043</strong><span>Brier Score</span></div>
+        </div>
+        <p style="margin-top:8px;font-size:11.5px;color:#52677C;"><em>Integrity Note:</em> Synthetic benchmark metrics verify pipeline reproducibility only — NOT clinical validation. Includes Fitzpatrick tone fairness, lighting, cross-device & missingness stress tests.</p>
+      </div>
+      <div class="card gold">
+        <h2>7. Future Clinical Roadmap</h2>
+        <p>IRB-approved multi-center paired smartphone + serum TSB study with color calibration cards, offline community-health sync, and full HL7 FHIR integration.</p>
+      </div>
+    </div>
+
+    <footer class="footer">
+      <span>Stack: React 18 · TypeScript · Tailwind · Recharts · FastAPI · SQLAlchemy · OpenCV · Scikit-learn</span>
+      <span>⚠️ Educational & Research Prototype — NOT a Diagnostic Medical Device</span>
+    </footer>
+  </div>
+</body>
+</html>

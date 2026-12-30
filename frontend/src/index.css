@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+:root {
+  --jauvi-teal: #087F8C;
+  --jauvi-teal-dark: #06636E;
+  --jauvi-teal-soft: #E6F4F5;
+  --jauvi-gold: #E9B949;
+  --jauvi-gold-soft: #FDF5DF;
+  --jauvi-navy: #142B45;
+  --jauvi-navy-soft: #243B53;
+  --jauvi-white: #FFFFFF;
+  --jauvi-bg: #F5F8FA;
+  --jauvi-border: #DDE6EC;
+  --jauvi-muted: #52677C;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background-color: var(--jauvi-bg);
+  color: var(--jauvi-navy);
+  overflow-x: hidden;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  color: var(--jauvi-navy);
+}
+
+.high-contrast {
+  --jauvi-bg: #FFFFFF;
+  --jauvi-border: #142B45;
+  --jauvi-muted: #142B45;
+}
+
+.high-contrast body {
+  background-color: #FFFFFF;
+}
+
+.jauvi-card {
+  background-color: var(--jauvi-white);
+  border: 1px solid var(--jauvi-border);
+  border-radius: 14px;
+}
+
+.jauvi-btn-primary {
+  background-color: var(--jauvi-teal);
+  color: #FFFFFF;
+  border-radius: 10px;
+  font-weight: 600;
+  transition: background-color 150ms ease, transform 120ms ease;
+}
+.jauvi-btn-primary:hover:not(:disabled) {
+  background-color: var(--jauvi-teal-dark);
+}
+.jauvi-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.jauvi-btn-secondary {
+  background-color: #FFFFFF;
+  color: var(--jauvi-navy);
+  border: 1px solid var(--jauvi-border);
+  border-radius: 10px;
+  font-weight: 600;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+.jauvi-btn-secondary:hover:not(:disabled) {
+  background-color: #F0F5F8;
+  border-color: #B8C9D4;
+}
+
+.jauvi-input {
+  width: 100%;
+  border: 1px solid #C8D6E0;
+  background-color: #FFFFFF;
+  color: var(--jauvi-navy);
+  border-radius: 10px;
+  padding: 0.625rem 0.875rem;
+  font-size: 0.925rem;
+  outline: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+.jauvi-input:focus {
+  border-color: var(--jauvi-teal);
+  box-shadow: 0 0 0 3px rgba(8, 127, 140, 0.14);
+}
+
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--jauvi-teal);
+  outline-offset: 2px;
+}
+
+.simple-mode .jauvi-card {
+  border-radius: 16px;
+}
+.simple-mode .jauvi-btn-primary,
+.simple-mode .jauvi-btn-secondary {
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+  font-size: 0.975rem;
+}
