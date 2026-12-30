@@ -12,11 +12,11 @@ interface AuthPageProps {
 }
 
 const DEMO_ACCOUNTS = [
-  { label: 'Patient (Demo)', email: 'patient.demo@jauvi.health', pw: 'Demo@Jauvi2026!', role: 'Simple Mode' },
-  { label: 'Parent / Caregiver (Demo)', email: 'caregiver.demo@jauvi.health', pw: 'Demo@Jauvi2026!', role: 'Newborn + Child' },
-  { label: 'Doctor (Demo)', email: 'doctor.demo@jauvi.health', pw: 'Demo@Jauvi2026!', role: 'Clinical Review' },
-  { label: 'Researcher (Demo)', email: 'researcher.demo@jauvi.health', pw: 'Demo@Jauvi2026!', role: 'XAI & Fairness' },
-  { label: 'Admin (Demo)', email: 'admin.demo@jauvi.health', pw: 'Admin@Jauvi2026!', role: 'System & Audit' },
+  { label: 'Patient Workspace', email: 'patient.demo@jauvi.health', pw: 'Demo@Jauvi2026!', role: 'Personal Care' },
+  { label: 'Parent / Caregiver', email: 'caregiver.demo@jauvi.health', pw: 'Demo@Jauvi2026!', role: 'Newborn & Child' },
+  { label: 'Clinician (Doctor)', email: 'doctor.demo@jauvi.health', pw: 'Demo@Jauvi2026!', role: 'Clinical Review' },
+  { label: 'Researcher', email: 'researcher.demo@jauvi.health', pw: 'Demo@Jauvi2026!', role: 'XAI & Fairness' },
+  { label: 'Administrator', email: 'admin.demo@jauvi.health', pw: 'Admin@Jauvi2026!', role: 'System & Audit' },
 ];
 
 type AuthTab = 'email' | 'password' | 'register' | 'reset';
@@ -487,15 +487,12 @@ export const AuthPage: React.FC<AuthPageProps> = ({ language, onChangeLanguage, 
             )}
           </section>
 
-          {/* One-Click Demo Role Access */}
+          {/* Quick Role Workspaces */}
           <div className="jauvi-card p-4 bg-white">
             <div className="flex items-center justify-between mb-2.5">
               <span className="text-xs font-bold text-[#142B45] flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-[#087F8C]" />
                 {t.auth.roleDemos}
-              </span>
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#FDF5DF] text-[#7A5904] border border-[#E9B949]">
-                {t.common.demo}
               </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">

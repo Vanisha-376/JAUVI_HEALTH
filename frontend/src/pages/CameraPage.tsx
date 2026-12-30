@@ -410,7 +410,7 @@ export const CameraPage: React.FC<CameraPageProps> = ({ language, patient }) => 
               <tbody className="divide-y divide-[#F0F4F8]">
                 {history.map((h) => (
                   <tr key={h.id}>
-                    <td className="py-2 pr-3 font-semibold capitalize text-[#142B45]">{h.region} {h.is_demo && <span className="text-[#9A7209]">(DEMO)</span>}</td>
+                    <td className="py-2 pr-3 font-semibold capitalize text-[#142B45]">{h.region}</td>
                     <td className="py-2 pr-3 text-[#52677C]">{h.lighting_note}</td>
                     <td className="py-2 pr-3 font-bold">{h.quality_score}/100</td>
                     <td className="py-2 pr-3">

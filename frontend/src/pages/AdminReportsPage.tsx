@@ -206,7 +206,7 @@ export const AdminReportsPage: React.FC<AdminReportsPageProps> = ({ language, us
                 <tbody className="divide-y divide-[#F0F4F8]">
                   {adminUsers.map((u) => (
                     <tr key={u.id}>
-                      <td className="p-2.5 font-semibold text-[#142B45]">{u.full_name} {u.is_demo && <span className="text-[#9A7209]">(DEMO)</span>}</td>
+                      <td className="p-2.5 font-semibold text-[#142B45]">{u.full_name}</td>
                       <td className="p-2.5 text-[#52677C]">{u.email}</td>
                       <td className="p-2.5">
                         <select

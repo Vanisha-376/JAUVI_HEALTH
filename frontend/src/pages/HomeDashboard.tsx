@@ -141,6 +141,30 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ user, language, on
         </div>
       </section>
 
+      {/* Clean 3-Step Care Journey Strip */}
+      <section className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+        {[
+          { step: '01', title: t.home.cameraShortcut, desc: t.camera.subtitle, nav: 'camera' as NavKey },
+          { step: '02', title: t.reports.title, desc: t.reports.subtitle, nav: 'reports' as NavKey },
+          { step: '03', title: t.assessment.titleAdult, desc: t.assessment.scorecardSubtitle, nav: 'assessment' as NavKey },
+        ].map((item) => (
+          <button
+            key={item.step}
+            type="button"
+            onClick={() => onNavigate(item.nav)}
+            className="jauvi-card p-4 text-left hover:border-[#087F8C] transition flex items-start gap-3.5 group"
+          >
+            <span className="w-8 h-8 rounded-lg bg-[#142B45] text-[#E9B949] font-display font-extrabold text-xs flex items-center justify-center shrink-0">
+              {item.step}
+            </span>
+            <div className="min-w-0">
+              <div className="text-sm font-bold text-[#142B45] group-hover:text-[#087F8C] transition">{item.title}</div>
+              <p className="text-xs text-[#52677C] mt-0.5 line-clamp-2">{item.desc}</p>
+            </div>
+          </button>
+        ))}
+      </section>
+
       {/* Summary Counts */}
       <section className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
         {[
@@ -200,7 +224,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ user, language, on
                         : ''}
                     </div>
                   </div>
-                  <StatusBadge label={p.is_demo ? t.common.demo : p.patient_group.toUpperCase()} tone={p.is_demo ? 'gold' : 'teal'} />
+                  <StatusBadge label={p.patient_group.toUpperCase()} tone={p.patient_group === 'newborn' ? 'gold' : 'teal'} />
                 </button>
               ))}
             </div>

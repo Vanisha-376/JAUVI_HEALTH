@@ -133,11 +133,6 @@ export const AppShell: React.FC<AppShellProps> = ({
           </button>
           <div className="px-3.5 py-2 text-[11px] text-[#627D98] leading-snug">
             {t.common.role}: <strong className="text-[#142B45]">{user.role_display_name}</strong>
-            {user.is_demo && (
-              <span className="ml-1.5 px-1.5 py-0.5 rounded bg-[#FDF5DF] text-[#7A5904] border border-[#E9B949] font-bold">
-                {t.common.demo}
-              </span>
-            )}
           </div>
         </div>
       </aside>

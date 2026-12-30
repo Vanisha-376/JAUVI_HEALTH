@@ -14,6 +14,7 @@ import { apiFetch } from '../lib/api';
 import { I18N } from '../lib/i18n';
 import type { Assessment, Language, PatientProfile, UiMode, User } from '../types';
 import { ReliabilityScorecard } from '../components/ReliabilityScorecard';
+import { NeonatalNomogramChart } from '../components/NeonatalNomogramChart';
 import { EmptyState, StatusBadge } from '../components/StateViews';
 
 interface AssessmentPageProps {
@@ -230,6 +231,22 @@ export const AssessmentPage: React.FC<AssessmentPageProps> = ({ language, user, 
               )
             )}
           </div>
+
+          {/* Interactive AAP 2022–Aligned Neonatal Nomogram (Newborns) */}
+          {isNewborn && (
+            <NeonatalNomogramChart
+              ageHours={ageHours ? Number(ageHours) : patient.age_hours}
+              bilirubinMgDl={
+                totalBili
+                  ? Number(totalBili)
+                  : typeof current.inputs_snapshot?.bilirubin_mg_dl === 'number'
+                  ? current.inputs_snapshot.bilirubin_mg_dl
+                  : patient.previous_bilirubin_mg_dl
+              }
+              gestationalAgeWeeks={gaWeeks ? Number(gaWeeks) : patient.gestational_age_weeks}
+              hasRiskFactors={(patient.newborn_risk_factors?.length ?? 0) > 0}
+            />
+          )}
 
           {/* Dedicated JAUVI Reliability Scorecard */}
           {current.reliability_breakdown?.components && (

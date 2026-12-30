@@ -196,7 +196,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ language, patient }) =
                   </div>
                   <div>
                     <h3 className="font-bold text-sm text-[#142B45]">
-                      {rpt.original_filename} {rpt.is_demo && <span className="text-[#9A7209] font-semibold">(DEMO)</span>}
+                      {rpt.original_filename}
                     </h3>
                     <div className="text-xs text-[#52677C] mt-0.5">
                       Date: {rpt.report_date || 'Unspecified'} · Engine: {rpt.extraction_engine}

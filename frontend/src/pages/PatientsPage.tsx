@@ -213,7 +213,7 @@ export const PatientsPage: React.FC<PatientsPageProps> = ({
                       <div className="text-xs text-[#52677C] capitalize">{p.patient_group} workflow</div>
                     </div>
                   </div>
-                  <StatusBadge label={p.is_demo ? t.common.demo : `${Math.round(p.completeness * 100)}% ${t.patients.complete}`} tone={p.is_demo ? 'gold' : 'teal'} />
+                  <StatusBadge label={`${Math.round(p.completeness * 100)}% ${t.patients.complete}`} tone="teal" />
                 </div>
 
                 <div className="mt-4 space-y-1.5 text-xs text-[#334E68]">

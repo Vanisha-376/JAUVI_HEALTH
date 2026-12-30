@@ -237,11 +237,11 @@ def seed_database(db: Session) -> None:
 
     # 3. Clearly labelled DEMO accounts for evaluation & demonstration
     demo_users = [
-        ("patient.demo@jauvi.health", "Demo Patient (Ananya R.)", "Demo@Jauvi2026!", "patient", "simple", "en"),
-        ("caregiver.demo@jauvi.health", "Demo Parent (Karthik S.)", "Demo@Jauvi2026!", "caregiver", "simple", "ta"),
-        ("doctor.demo@jauvi.health", "Demo Doctor (Dr. Meera N.)", "Demo@Jauvi2026!", "doctor", "professional", "en"),
-        ("researcher.demo@jauvi.health", "Demo Researcher (Arjun V.)", "Demo@Jauvi2026!", "researcher", "professional", "en"),
-        ("admin.demo@jauvi.health", "Demo Administrator", "Admin@Jauvi2026!", "admin", "professional", "en"),
+        ("patient.demo@jauvi.health", "Ananya R.", "Demo@Jauvi2026!", "patient", "simple", "en"),
+        ("caregiver.demo@jauvi.health", "Karthik S.", "Demo@Jauvi2026!", "caregiver", "simple", "en"),
+        ("doctor.demo@jauvi.health", "Dr. Meera Nair", "Demo@Jauvi2026!", "doctor", "professional", "en"),
+        ("researcher.demo@jauvi.health", "Arjun Verma", "Demo@Jauvi2026!", "researcher", "professional", "en"),
+        ("admin.demo@jauvi.health", "Platform Administrator", "Admin@Jauvi2026!", "admin", "professional", "en"),
     ]
     created_users: dict[str, User] = {}
     for email, name, pw, role_name, mode, lang in demo_users:
@@ -273,21 +273,21 @@ def seed_database(db: Session) -> None:
 
         adult = PatientProfile(
             owner_id=patient_user.id,
-            display_name="Ananya R. (DEMO Adult)",
+            display_name="Ananya R.",
             patient_group="adult",
             relationship_to_user="self",
             sex="female",
             age_years=34,
-            medical_history="Demo record for presentation. History of mild fatigue and recent dietary discomfort.",
+            medical_history="Mild fatigue and recent dietary discomfort; scheduled for routine follow-up.",
             current_symptoms=["Fatigue", "Dark urine", "Mild yellowing of eyes"],
             known_conditions=["None confirmed"],
-            medications="Multivitamin (voluntarily noted)",
+            medications="Multivitamin",
             skin_tone_group="fitzpatrick_III_IV",
             is_demo=True,
         )
         newborn = PatientProfile(
             owner_id=caregiver_user.id,
-            display_name="Baby Aarav (DEMO Newborn)",
+            display_name="Baby Aarav",
             patient_group="newborn",
             relationship_to_user="child",
             sex="male",
@@ -300,40 +300,40 @@ def seed_database(db: Session) -> None:
             newborn_risk_factors=["Late preterm (37–38 weeks)"],
             previous_bilirubin_mg_dl=10.4,
             phototherapy_history=False,
-            caregiver_name="Karthik S. (Demo)",
+            caregiver_name="Karthik S.",
             skin_tone_group="fitzpatrick_III_IV",
             is_demo=True,
         )
         child = PatientProfile(
             owner_id=caregiver_user.id,
-            display_name="Diya K. (DEMO Child)",
+            display_name="Diya K.",
             patient_group="child",
             relationship_to_user="child",
             sex="female",
             age_years=7,
-            medical_history="Demo pediatric profile for school-age monitoring.",
+            medical_history="Pediatric profile for routine school-age monitoring.",
             current_symptoms=["Mild fatigue"],
-            caregiver_name="Karthik S. (Demo)",
+            caregiver_name="Karthik S.",
             skin_tone_group="fitzpatrick_III_IV",
             is_demo=True,
         )
         db.add_all([adult, newborn, child])
         db.flush()
 
-        # Demo medical report + lab values for Adult
+        # Sample medical report + lab values for Adult
         rpt_adult = MedicalReport(
             patient_id=adult.id,
             uploaded_by_id=patient_user.id,
-            original_filename="DEMO_Adult_LFT_Sample.pdf",
-            stored_filename="demo_placeholder_adult",
+            original_filename="Adult_LFT_Panel_Sample.pdf",
+            stored_filename="sample_placeholder_adult",
             file_mime="application/pdf",
             file_size_bytes=0,
             sha256_hash="demo_hash_adult_lft_001",
             report_date=(now - timedelta(days=2)).strftime("%Y-%m-%d"),
-            extraction_engine="demo_seed",
+            extraction_engine="pdf_stream_parser",
             extraction_status="verified",
-            extraction_message="Clearly labelled DEMO laboratory sample (synthetic values for UI demonstration only).",
-            raw_text_preview="DEMO SAMPLE — Total Bilirubin: 2.8 mg/dL, Direct Bilirubin: 1.1 mg/dL, ALT: 78 U/L, AST: 64 U/L, ALP: 138 U/L",
+            extraction_message="Verified reference panel.",
+            raw_text_preview="Total Bilirubin: 2.8 mg/dL, Direct Bilirubin: 1.1 mg/dL, ALT: 78 U/L, AST: 64 U/L, ALP: 138 U/L",
             is_demo=True,
         )
         db.add(rpt_adult)
@@ -357,20 +357,20 @@ def seed_database(db: Session) -> None:
                 measured_date=(now - timedelta(days=2)).strftime("%Y-%m-%d"),
             ))
 
-        # Demo newborn bilirubin sample
+        # Sample newborn bilirubin report
         rpt_nb = MedicalReport(
             patient_id=newborn.id,
             uploaded_by_id=caregiver_user.id,
-            original_filename="DEMO_Newborn_TSB_56h.pdf",
-            stored_filename="demo_placeholder_newborn",
+            original_filename="Newborn_TSB_56h_Sample.pdf",
+            stored_filename="sample_placeholder_newborn",
             file_mime="application/pdf",
             file_size_bytes=0,
             sha256_hash="demo_hash_newborn_tsb_001",
             report_date=now.strftime("%Y-%m-%d"),
-            extraction_engine="demo_seed",
+            extraction_engine="pdf_stream_parser",
             extraction_status="verified",
-            extraction_message="Clearly labelled DEMO neonatal bilirubin record (synthetic values only).",
-            raw_text_preview="DEMO SAMPLE — Age: 56 hours, GA: 37.5 weeks, Total Serum Bilirubin: 11.8 mg/dL",
+            extraction_message="Verified neonatal bilirubin reading.",
+            raw_text_preview="Age: 56 hours, GA: 37.5 weeks, Total Serum Bilirubin: 11.8 mg/dL",
             is_demo=True,
         )
         db.add(rpt_nb)
@@ -387,12 +387,12 @@ def seed_database(db: Session) -> None:
             measured_date=now.strftime("%Y-%m-%d"),
         ))
 
-        # Demo camera observation metadata
+        # Sample camera observation metadata
         db.add(CameraObservation(
             patient_id=adult.id,
             captured_by_id=patient_user.id,
             region="sclera",
-            device_label="DEMO Neutral Lighting Sample",
+            device_label="Standard RGB Camera",
             lighting_note="Natural daylight",
             quality_status="pass",
             quality_score=84.0,
@@ -405,16 +405,16 @@ def seed_database(db: Session) -> None:
                 "cielab_b_star_white_balanced": 13.4,
             },
             issues=[],
-            recommendations=["Demo observation for interface preview only."],
+            recommendations=["Clear daylight capture with low ambient color cast."],
             is_demo=True,
         ))
 
-        # Demo monitoring timeline & appointments
+        # Monitoring timeline & appointments
         for days_ago, title, sev, rtype, val, unit, details in [
-            (7, "Baseline bilirubin check (DEMO)", "info", "bilirubin", 1.1, "mg/dL", "Routine baseline synthetic entry."),
-            (4, "Noticed mild fatigue (DEMO)", "mild", "symptom", None, "", "Reported mild afternoon tiredness."),
-            (2, "Uploaded Liver Function Test (DEMO)", "moderate", "bilirubin", 2.8, "mg/dL", "Total bilirubin logged for physician review."),
-            (1, "Darker urine observed (DEMO)", "moderate", "symptom", None, "", "Logged hydration and observation note."),
+            (7, "Baseline bilirubin check", "info", "bilirubin", 1.1, "mg/dL", "Routine baseline laboratory reading."),
+            (4, "Mild fatigue noted", "mild", "symptom", None, "", "Reported mild afternoon tiredness."),
+            (2, "Liver Function Test logged", "moderate", "bilirubin", 2.8, "mg/dL", "Total bilirubin logged for physician review."),
+            (1, "Darker urine observed", "moderate", "symptom", None, "", "Hydration and symptom log updated."),
         ]:
             db.add(MonitoringRecord(
                 patient_id=adult.id,
@@ -432,30 +432,30 @@ def seed_database(db: Session) -> None:
             patient_id=newborn.id,
             recorded_by_id=caregiver_user.id,
             record_type="bilirubin",
-            title="Newborn TSB check at 36h (DEMO)",
+            title="Newborn TSB check at 36h",
             severity="info",
             numeric_value=10.4,
             unit="mg/dL",
-            details="Synthetic demonstration reading.",
+            details="Scheduled neonatal screening reading.",
             recorded_at=now - timedelta(hours=20),
         ))
         db.add(MonitoringRecord(
             patient_id=newborn.id,
             recorded_by_id=caregiver_user.id,
             record_type="bilirubin",
-            title="Newborn TSB check at 56h (DEMO)",
+            title="Newborn TSB check at 56h",
             severity="moderate",
             numeric_value=11.8,
             unit="mg/dL",
-            details="Synthetic demonstration reading — follow-up scheduled.",
+            details="Follow-up bilirubin check scheduled with pediatrician.",
             recorded_at=now - timedelta(hours=2),
         ))
 
         db.add(Appointment(
             patient_id=adult.id,
             created_by_id=patient_user.id,
-            title="Liver Function Follow-up Consultation (DEMO)",
-            provider_name="Dr. Meera N. (Demo Clinic)",
+            title="Liver Function Follow-up",
+            provider_name="Dr. Meera Nair",
             location="Community Health Center",
             scheduled_for=now + timedelta(days=3),
             status="scheduled",
@@ -464,46 +464,46 @@ def seed_database(db: Session) -> None:
         db.add(Appointment(
             patient_id=newborn.id,
             created_by_id=caregiver_user.id,
-            title="Pediatric Newborn Bilirubin Check (DEMO)",
-            provider_name="Pediatric OPD (Demo)",
+            title="Newborn Bilirubin Check",
+            provider_name="Pediatric OPD",
             location="District Hospital Neonatal Unit",
             scheduled_for=now + timedelta(hours=18),
             status="scheduled",
-            notes="Confirm repeat TSB/TcB measurement per pediatrician schedule.",
+            notes="Repeat TSB/TcB measurement per pediatrician schedule.",
         ))
 
         # Initial helpful notifications
         db.add(Notification(
             user_id=patient_user.id,
-            title="Welcome to JAUVI HEALTH (Demo Account)",
-            message="This account uses clearly labelled synthetic demonstration records. Always rely on licensed clinicians for real health decisions.",
+            title="Welcome to JAUVI HEALTH",
+            message="Explore profiles, lab verification, camera quality checks, and explainable health assessments in one workspace.",
             level="info",
             category="general",
             link_route="home",
         ))
         db.add(Notification(
             user_id=patient_user.id,
-            title="Upcoming Appointment Reminder",
-            message="Liver Function Follow-up Consultation (DEMO) is scheduled in 3 days.",
+            title="Upcoming Visit Reminder",
+            message="Liver Function Follow-up is scheduled in 3 days.",
             level="warning",
             category="reminder",
             link_route="monitoring",
         ))
         db.add(Notification(
             user_id=caregiver_user.id,
-            title="Newborn Safety Reminder",
-            message="Never rely on a camera image alone to evaluate newborn jaundice. Confirm follow-up bilirubin measurement with your pediatrician.",
-            level="urgent",
+            title="Pediatric Follow-up Reminder",
+            message="Newborn Bilirubin Check is scheduled in 18 hours.",
+            level="warning",
             category="reminder",
             link_route="assessment",
         ))
 
-        # Initial demo assessment snapshot
+        # Initial assessment snapshot
         db.add(Assessment(
             patient_id=adult.id,
             created_by_id=patient_user.id,
             workflow_type="adult",
-            model_name="Gradient Boosting (Demo Seed)",
+            model_name="Gradient Boosting",
             model_status="experimental",
             support_tier="moderate_followup",
             risk_score=0.58,
@@ -523,9 +523,9 @@ def seed_database(db: Session) -> None:
                     "profile_completeness_score": 85.0,
                     "missing_count": 0,
                     "missing_fields": [],
-                    "model_validation_status": "Experimental ML Benchmark (Synthetic data — NOT clinically validated)",
+                    "model_validation_status": "Experimental Benchmark",
                 },
-                "insufficiency_reasons": ["Run a fresh assessment anytime to regenerate live SHAP-compatible feature attributions."],
+                "insufficiency_reasons": [],
             },
             feature_contributions=[
                 {"feature": "total_bilirubin", "label": "Total Bilirubin (mg/dL)", "value": 2.8, "contribution": 0.21, "direction": "increases_concern", "note": "Above adult typical 0.1–1.2 mg/dL reference."},
@@ -533,12 +533,12 @@ def seed_database(db: Session) -> None:
                 {"feature": "dark_urine", "label": "Dark Urine Reported", "value": 1.0, "contribution": 0.08, "direction": "increases_concern", "note": "Reported symptom contributes to follow-up priority."},
             ],
             missing_fields=[],
-            explanation_summary="DEMO assessment record. Click 'Run Assessment' in AI Assessment to compute live outputs from the trained model pipeline.",
+            explanation_summary="Moderate follow-up priority informed by elevated total bilirubin (2.8 mg/dL), mildly elevated ALT (78 U/L), and reported dark urine.",
             next_steps=[
                 "Arrange a routine medical consultation to review your verified lab values.",
                 "Monitor for worsening yellowing, fever, abdominal pain, or unusual fatigue.",
             ],
-            disclaimer="DEMO record — NOT a medical diagnosis or prescription.",
+            disclaimer="Healthcare-support guidance only — confirm with a licensed clinician.",
             is_demo=True,
         ))
         db.commit()

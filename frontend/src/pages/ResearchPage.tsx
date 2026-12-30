@@ -16,6 +16,7 @@ import { apiFetch } from '../lib/api';
 import { I18N } from '../lib/i18n';
 import type { Language } from '../types';
 import { ErrorState, LoadingState, StatusBadge } from '../components/StateViews';
+import { ReliabilitySimulator } from '../components/ReliabilitySimulator';
 
 interface ModelMetrics {
   accuracy: number;
@@ -112,6 +113,9 @@ export const ResearchPage: React.FC<{ language: Language }> = ({ language }) => 
         </div>
         <StatusBadge label="SYNTHETIC BENCHMARK" tone="gold" />
       </div>
+
+      {/* Interactive Uncertainty-Awareness Simulator */}
+      <ReliabilitySimulator />
 
       {/* 8 Research Pillars */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5">
