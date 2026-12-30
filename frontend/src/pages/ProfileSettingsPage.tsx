@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Shield, Trash2, CheckCircle2, Key } from 'lucide-react';
 import { apiFetch } from '../lib/api';
-import { LANGUAGE_LABELS } from '../lib/i18n';
+import { I18N, LANGUAGE_LABELS } from '../lib/i18n';
 import type { Language, UiMode, User } from '../types';
 
 interface SessionRow {
@@ -13,16 +13,19 @@ interface SessionRow {
 }
 
 interface ProfileSettingsPageProps {
+  language: Language;
   user: User;
   onUserUpdated: (user: User) => void;
   onAccountDeleted: () => void;
 }
 
 export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
+  language,
   user,
   onUserUpdated,
   onAccountDeleted,
 }) => {
+  const t = I18N[language];
   const [fullName, setFullName] = useState(user.full_name);
   const [uiMode, setUiMode] = useState<UiMode>(user.ui_mode);
   const [lang, setLang] = useState<Language>(user.preferred_language);
@@ -86,10 +89,8 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
   return (
     <div className="space-y-6 max-w-4xl">
       <div>
-        <h2 className="text-xl font-bold text-[#142B45]">Account, Accessibility & Privacy Settings</h2>
-        <p className="text-sm text-[#52677C] mt-1">
-          Personalize your JAUVI HEALTH mode, language, notifications, and privacy/consent controls.
-        </p>
+        <h2 className="text-xl font-bold text-[#142B45]">{t.settings.title}</h2>
+        <p className="text-sm text-[#52677C] mt-0.5">{t.settings.subtitle}</p>
       </div>
 
       {msg && (
@@ -110,14 +111,14 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
             <input className="jauvi-input bg-[#F5F8FA]" value={user.role_display_name} readOnly />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#142B45] mb-1">Experience Mode</label>
+            <label className="block text-xs font-semibold text-[#142B45] mb-1">{t.settings.modeLabel}</label>
             <select className="jauvi-input" value={uiMode} onChange={(e) => setUiMode(e.target.value as UiMode)}>
-              <option value="simple">Simple Mode (plain language, large targets)</option>
-              <option value="professional">Professional Mode (lab details & research metrics)</option>
+              <option value="simple">{t.simpleMode}</option>
+              <option value="professional">{t.proMode}</option>
             </select>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#142B45] mb-1">Preferred Language</label>
+            <label className="block text-xs font-semibold text-[#142B45] mb-1">{t.settings.langLabel}</label>
             <select className="jauvi-input" value={lang} onChange={(e) => setLang(e.target.value as Language)}>
               {(['en', 'ta', 'hi'] as Language[]).map((l) => (
                 <option key={l} value={l}>
@@ -150,14 +151,14 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
         </div>
 
         <button type="submit" disabled={saving} className="jauvi-btn-primary px-6 py-2.5 text-sm">
-          {saving ? 'Saving...' : 'Save Preferences'}
+          {saving ? t.common.saving : t.settings.savePrefs}
         </button>
       </form>
 
       {/* Active Sessions */}
       <div className="jauvi-card p-6 space-y-3">
         <div className="flex items-center gap-2 font-bold text-sm text-[#142B45]">
-          <Key className="w-4 h-4 text-[#087F8C]" /> Recent Authentication Sessions
+          <Key className="w-4 h-4 text-[#087F8C]" /> {t.settings.sessionsTitle}
         </div>
         <div className="divide-y divide-[#EDF2F6] text-xs">
           {sessions.map((s) => (
@@ -174,7 +175,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
       {/* Privacy & Data Deletion */}
       <div className="jauvi-card p-6 border-red-200 space-y-3">
         <div className="flex items-center gap-2 font-bold text-sm text-red-900">
-          <Shield className="w-4 h-4" /> Privacy & Data Erasure
+          <Shield className="w-4 h-4" /> {t.settings.privacyTitle}
         </div>
         <p className="text-xs text-[#52677C]">
           Aligned in design with data minimization and user-controlled erasure inspired by India's Digital Personal Data Protection (DPDP) principles. Formal legal compliance certification is not claimed.
@@ -184,7 +185,7 @@ export const ProfileSettingsPage: React.FC<ProfileSettingsPageProps> = ({
           onClick={handleDeleteAccount}
           className="px-4 py-2 rounded-xl border border-red-300 bg-red-50 hover:bg-red-100 text-red-800 text-xs font-semibold flex items-center gap-2"
         >
-          <Trash2 className="w-4 h-4" /> Permanently Delete My Account & Data
+          <Trash2 className="w-4 h-4" /> {t.settings.deleteAccount}
         </button>
       </div>
     </div>

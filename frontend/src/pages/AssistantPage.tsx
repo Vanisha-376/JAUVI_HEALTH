@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Send, Trash2, AlertTriangle, BookOpen, Bot } from 'lucide-react';
 import { apiFetch } from '../lib/api';
-import { LANGUAGE_LABELS } from '../lib/i18n';
+import { I18N, LANGUAGE_LABELS } from '../lib/i18n';
 import type { Language } from '../types';
 import { SpeakButton, VoiceMicButton } from '../components/VoiceControls';
 
@@ -20,6 +20,7 @@ interface AssistantPageProps {
 }
 
 export const AssistantPage: React.FC<AssistantPageProps> = ({ language }) => {
+  const t = I18N[language];
   const [chatLang, setChatLang] = useState<Language>(language);
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [quickPrompts, setQuickPrompts] = useState<Record<string, string[]>>({});
@@ -90,10 +91,8 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({ language }) => {
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-[#142B45]">Universal Multilingual Healthcare Assistant</h2>
-          <p className="text-sm text-[#52677C] mt-1">
-            Retrieval-grounded health education in English, Tamil (தமிழ்), and Hindi (हिन्दी) with urgent red-flag detection & voice support.
-          </p>
+          <h2 className="text-xl font-bold text-[#142B45]">{t.assistant.title}</h2>
+          <p className="text-sm text-[#52677C] mt-0.5">{t.assistant.subtitle}</p>
         </div>
         <div className="flex items-center gap-2">
           <select
@@ -108,7 +107,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({ language }) => {
           </select>
           {messages.length > 0 && (
             <button type="button" onClick={handleClear} className="jauvi-btn-secondary px-3 py-2 text-xs flex items-center gap-1.5">
-              <Trash2 className="w-3.5 h-3.5" /> Clear
+              <Trash2 className="w-3.5 h-3.5" /> {t.assistant.clear}
             </button>
           )}
         </div>
@@ -136,10 +135,8 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({ language }) => {
               <div className="w-12 h-12 rounded-2xl bg-[#E6F4F5] text-[#087F8C] flex items-center justify-center">
                 <Bot className="w-6 h-6" />
               </div>
-              <p className="text-sm font-semibold text-[#142B45]">Ask a verified question about jaundice</p>
-              <p className="text-xs max-w-md">
-                Answers are grounded on curated public-health references (WHO, CDC, AAP 2022, MedlinePlus). The assistant will never prescribe medication or invent facts.
-              </p>
+              <p className="text-sm font-semibold text-[#142B45]">{t.assistant.emptyTitle}</p>
+              <p className="text-xs max-w-md">{t.assistant.emptyDesc}</p>
             </div>
           ) : (
             messages.map((m) => (
@@ -155,7 +152,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({ language }) => {
                 >
                   {m.urgent_flag && (
                     <div className="flex items-center gap-1.5 text-xs font-bold text-red-800">
-                      <AlertTriangle className="w-4 h-4" /> Urgent Medical Safety Notice Triggered
+                      <AlertTriangle className="w-4 h-4" /> {t.assistant.urgentNotice}
                     </div>
                   )}
                   <p className="m-0 whitespace-pre-line">{m.content}</p>
@@ -199,7 +196,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({ language }) => {
             disabled={sending}
           />
           <button type="submit" disabled={sending || !input.trim()} className="jauvi-btn-primary px-4 py-2.5 text-sm flex items-center gap-1.5">
-            <Send className="w-4 h-4" /> <span className="hidden sm:inline">Send</span>
+            <Send className="w-4 h-4" /> <span className="hidden sm:inline">{t.assistant.send}</span>
           </button>
         </form>
       </div>

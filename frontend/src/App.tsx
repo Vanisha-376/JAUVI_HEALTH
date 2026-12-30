@@ -134,7 +134,13 @@ export default function App() {
   }
 
   if (!user) {
-    return <AuthPage onAuthenticated={handleAuthenticated} />;
+    return (
+      <AuthPage
+        language={language}
+        onChangeLanguage={handleChangeLanguage}
+        onAuthenticated={handleAuthenticated}
+      />
+    );
   }
 
   const selectedPatient = patients.find((p) => p.id === selectedPatientId) ?? null;
@@ -166,26 +172,28 @@ export default function App() {
       )}
       {activeNav === 'patients' && (
         <PatientsPage
+          language={language}
           patients={patients}
           onRefresh={loadWorkspace}
           onSelectPatient={setSelectedPatientId}
           onNavigate={setActiveNav}
         />
       )}
-      {activeNav === 'camera' && <CameraPage patient={selectedPatient} />}
-      {activeNav === 'reports' && <ReportsPage patient={selectedPatient} />}
+      {activeNav === 'camera' && <CameraPage language={language} patient={selectedPatient} />}
+      {activeNav === 'reports' && <ReportsPage language={language} patient={selectedPatient} />}
       {activeNav === 'assessment' && (
-        <AssessmentPage user={user} patient={selectedPatient} uiMode={uiMode} />
+        <AssessmentPage language={language} user={user} patient={selectedPatient} uiMode={uiMode} />
       )}
-      {activeNav === 'monitoring' && <MonitoringPage user={user} patient={selectedPatient} />}
+      {activeNav === 'monitoring' && <MonitoringPage language={language} user={user} patient={selectedPatient} />}
       {activeNav === 'assistant' && <AssistantPage language={language} />}
-      {activeNav === 'info' && <InfoPage />}
-      {activeNav === 'research' && <ResearchPage />}
+      {activeNav === 'info' && <InfoPage language={language} />}
+      {activeNav === 'research' && <ResearchPage language={language} />}
       {activeNav === 'admin' && (
-        <AdminReportsPage user={user} patients={patients} selectedPatient={selectedPatient} />
+        <AdminReportsPage language={language} user={user} patients={patients} selectedPatient={selectedPatient} />
       )}
       {activeNav === 'settings' && (
         <ProfileSettingsPage
+          language={language}
           user={user}
           onUserUpdated={(u) => {
             setUser(u);

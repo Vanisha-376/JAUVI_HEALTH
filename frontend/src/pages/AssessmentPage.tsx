@@ -11,11 +11,13 @@ import {
 } from 'recharts';
 import { Brain, Baby, Play, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { apiFetch } from '../lib/api';
-import type { Assessment, PatientProfile, UiMode, User } from '../types';
+import { I18N } from '../lib/i18n';
+import type { Assessment, Language, PatientProfile, UiMode, User } from '../types';
 import { ReliabilityScorecard } from '../components/ReliabilityScorecard';
 import { EmptyState, StatusBadge } from '../components/StateViews';
 
 interface AssessmentPageProps {
+  language: Language;
   user: User;
   patient: PatientProfile | null;
   uiMode: UiMode;
@@ -31,7 +33,8 @@ const tierInfo = (tier: string): { label: string; tone: 'green' | 'gold' | 'red'
   }
 };
 
-export const AssessmentPage: React.FC<AssessmentPageProps> = ({ user, patient, uiMode }) => {
+export const AssessmentPage: React.FC<AssessmentPageProps> = ({ language, user, patient, uiMode }) => {
+  const t = I18N[language];
   const [history, setHistory] = useState<Assessment[]>([]);
   const [current, setCurrent] = useState<Assessment | null>(null);
   const [running, setRunning] = useState(false);
@@ -105,7 +108,7 @@ export const AssessmentPage: React.FC<AssessmentPageProps> = ({ user, patient, u
   };
 
   if (!patient) {
-    return <EmptyState title="Select a patient profile first" description="Create or select an Adult, Child, or Newborn profile in My Health to run an age-specific assessment." />;
+    return <EmptyState title={t.common.selectProfileTitle} description={t.common.selectProfileDesc} />;
   }
 
   const isNewborn = patient.patient_group === 'newborn';
@@ -120,25 +123,28 @@ export const AssessmentPage: React.FC<AssessmentPageProps> = ({ user, patient, u
         <div>
           <h2 className="text-xl font-bold text-[#142B45] flex items-center gap-2">
             {isNewborn ? <Baby className="w-6 h-6 text-[#087F8C]" /> : <Brain className="w-6 h-6 text-[#087F8C]" />}
-            {isNewborn ? 'Neonatal Guideline-Reference Workflow' : `Age-Specific AI Health Assessment (${patient.patient_group})`}
+            {isNewborn ? t.assessment.titleNewborn : t.assessment.titleAdult}
           </h2>
-          <p className="text-sm text-[#52677C] mt-1">
-            Profile: <strong className="text-[#142B45]">{patient.display_name}</strong> ·{' '}
-            {isNewborn
-              ? 'Strictly separated from adult ML — aligned with AAP 2022–style hour-specific bilirubin bands.'
-              : 'Uses latest verified lab values, symptoms, history & quality-gated camera context.'}
+          <p className="text-sm text-[#52677C] mt-0.5">
+            {patient.display_name} · {isNewborn ? t.assessment.subtitleNewborn : t.assessment.subtitleAdult}
           </p>
         </div>
         <StatusBadge
-          label={isNewborn ? 'AAP 2022 GUIDELINE REF' : 'EXPERIMENTAL ML BENCHMARK'}
+          label={isNewborn ? 'AAP 2022 REF' : 'EXPERIMENTAL'}
           tone={isNewborn ? 'teal' : 'gold'}
         />
       </div>
 
+      {isNewborn && (
+        <div className="px-4 py-2.5 rounded-xl bg-[#FDF5DF] border border-[#E9B949] text-[#5C4A00] text-xs font-medium">
+          {t.newbornNoteShort}
+        </div>
+      )}
+
       {/* Run Assessment Control Panel */}
       <div className="jauvi-card p-5 space-y-4">
         <div className="text-xs font-bold uppercase tracking-wider text-[#52677C]">
-          Optional Quick Values Override (leave blank to use profile & latest verified report)
+          {t.assessment.quickOverride}
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div>
@@ -166,7 +172,7 @@ export const AssessmentPage: React.FC<AssessmentPageProps> = ({ user, patient, u
           )}
           <div className="flex items-end">
             <button type="button" onClick={handleRun} disabled={running} className="w-full jauvi-btn-primary py-2.5 text-sm flex items-center justify-center gap-2">
-              <Play className="w-4 h-4" /> {running ? 'Computing...' : 'Run Assessment'}
+              <Play className="w-4 h-4" /> {running ? t.assessment.running : t.assessment.run}
             </button>
           </div>
         </div>
@@ -196,15 +202,10 @@ export const AssessmentPage: React.FC<AssessmentPageProps> = ({ user, patient, u
             <p className="text-sm text-[#243B53] leading-relaxed">{current.explanation_summary}</p>
 
             <div className="p-4 rounded-xl bg-[#F5F8FA] border border-[#E5EDF2]">
-              <div className="text-xs font-bold text-[#142B45] mb-2">Recommended Next Steps</div>
+              <div className="text-xs font-bold text-[#142B45] mb-2">{t.assessment.nextSteps}</div>
               <ul className="list-disc pl-5 text-sm text-[#334E68] space-y-1 m-0">
                 {current.next_steps.map((s, i) => <li key={i}>{s}</li>)}
               </ul>
-            </div>
-
-            <div className="p-3 rounded-xl bg-[#FDF5DF] border border-[#E9B949] text-xs text-[#5C4A00] flex items-start gap-2">
-              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{current.disclaimer}</span>
             </div>
 
             {/* Clinician Acknowledgement (RBAC) */}
@@ -239,12 +240,7 @@ export const AssessmentPage: React.FC<AssessmentPageProps> = ({ user, patient, u
           {chartData.length > 0 && (
             <div className="jauvi-card p-6 space-y-4">
               <div>
-                <h3 className="font-bold text-base text-[#142B45]">
-                  {isNewborn ? 'Clinical Factor Breakdown (Guideline Reference)' : 'Explainable AI — Feature Contribution (Shapley-style Marginal Shift)'}
-                </h3>
-                <p className="text-xs text-[#52677C] mt-0.5">
-                  Positive bars increase follow-up concern vs baseline; negative bars reduce concern.
-                </p>
+                <h3 className="font-bold text-base text-[#142B45]">{t.assessment.explanationTitle}</h3>
               </div>
               <div className="w-full h-72">
                 <ResponsiveContainer width="100%" height="100%">
@@ -278,8 +274,8 @@ export const AssessmentPage: React.FC<AssessmentPageProps> = ({ user, patient, u
         </div>
       ) : (
         <EmptyState
-          title="No assessment run yet"
-          description="Click 'Run Assessment' above to compute an explainable age-specific result and the JAUVI Reliability Scorecard."
+          title={t.assessment.emptyTitle}
+          description={t.assessment.emptyDesc}
         />
       )}
     </div>

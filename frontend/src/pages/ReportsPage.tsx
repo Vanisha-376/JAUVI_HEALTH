@@ -1,15 +1,19 @@
 import React, { useEffect, useState } from 'react';
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Upload, FileText, CheckCircle2, AlertTriangle, Plus, Trash2 } from 'lucide-react';
 import { apiFetch } from '../lib/api';
-import type { LabValue, MedicalReport, PatientProfile } from '../types';
+import { I18N } from '../lib/i18n';
+import type { LabValue, Language, MedicalReport, PatientProfile } from '../types';
 import { EmptyState, StatusBadge } from '../components/StateViews';
 import { Modal } from '../components/Modal';
 
 interface ReportsPageProps {
+  language: Language;
   patient: PatientProfile | null;
 }
 
-export const ReportsPage: React.FC<ReportsPageProps> = ({ patient }) => {
+export const ReportsPage: React.FC<ReportsPageProps> = ({ language, patient }) => {
+  const t = I18N[language];
   const [reports, setReports] = useState<MedicalReport[]>([]);
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -127,46 +131,59 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ patient }) => {
   };
 
   if (!patient) {
-    return <EmptyState title="Select a patient profile first" description="Choose a profile in My Health before uploading medical reports." />;
+    return <EmptyState title={t.common.selectProfileTitle} description={t.common.selectProfileDesc} />;
   }
 
+  const chartLabs = reports
+    .flatMap((r) => r.lab_values)
+    .filter((lv) => lv.value !== null && lv.unit === 'mg/dL')
+    .slice(0, 8)
+    .map((lv) => ({ name: lv.test_name.replace(' (SGPT)', '').replace(' (SGOT)', ''), value: Number(lv.value) }));
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-[#142B45]">Smart Medical Report Intelligence</h2>
-          <p className="text-sm text-[#52677C] mt-1">
-            Upload PDF/JPG/JPEG/PNG lab reports for <strong>{patient.display_name}</strong>. Unverified OCR output is never silently trusted.
-          </p>
+          <h2 className="text-xl font-bold text-[#142B45]">{t.reports.title}</h2>
+          <p className="text-sm text-[#52677C] mt-0.5">{t.reports.subtitle}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <label className="jauvi-btn-primary px-4 py-2.5 text-sm flex items-center gap-2 cursor-pointer">
-            <Upload className="w-4 h-4" /> {uploading ? 'Processing...' : 'Upload Report'}
+            <Upload className="w-4 h-4" /> {uploading ? t.reports.uploading : t.reports.upload}
             <input type="file" accept=".pdf,.jpg,.jpeg,.png" className="hidden" onChange={handleUpload} disabled={uploading} />
           </label>
           <button type="button" onClick={() => setManualOpen(true)} className="jauvi-btn-secondary px-4 py-2.5 text-sm flex items-center gap-2">
-            <Plus className="w-4 h-4" /> Manual Entry
+            <Plus className="w-4 h-4" /> {t.reports.manualEntry}
           </button>
         </div>
       </div>
 
-      {/* Extraction Engine Transparency */}
-      <div className="p-3 rounded-xl bg-white border border-[#DDE6EC] text-xs text-[#52677C] flex flex-wrap gap-x-4 gap-y-1">
-        <span><strong className="text-[#142B45]">Extraction Engines:</strong></span>
-        <span>Built-in PDF Stream Parser: <strong className="text-emerald-700">Ready</strong></span>
-        <span>pypdf: <strong>{capabilities.pypdf ? 'Installed' : 'Fallback mode'}</strong></span>
-        <span>Tesseract Image OCR: <strong>{capabilities.tesseract_ocr ? 'Installed' : 'Manual verify prompt'}</strong></span>
-      </div>
+      {chartLabs.length > 0 && (
+        <div className="jauvi-card p-5 space-y-2">
+          <h3 className="font-bold text-sm text-[#142B45]">{t.reports.chartTitle} (mg/dL)</h3>
+          <div className="h-44">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={chartLabs}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#E5EDF2" />
+                <XAxis dataKey="name" tick={{ fontSize: 11 }} />
+                <YAxis tick={{ fontSize: 11 }} />
+                <Tooltip />
+                <Bar dataKey="value" fill="#087F8C" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      )}
 
       {error && <div role="alert" className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm">{error}</div>}
       {notice && <div className="p-3 rounded-xl bg-[#E6F4F5] border border-[#B4DDE1] text-[#06636E] text-sm">{notice}</div>}
 
       {loading ? (
-        <div className="jauvi-card p-8 text-center text-sm text-[#52677C]">Loading medical reports...</div>
+        <div className="jauvi-card p-8 text-center text-sm text-[#52677C]">{t.common.loading}</div>
       ) : reports.length === 0 ? (
         <EmptyState
-          title="No medical reports uploaded"
-          description="Upload a text-selectable PDF or lab photo, or enter bilirubin/ALT/AST/ALP values directly via Manual Entry."
+          title={t.reports.emptyTitle}
+          description={t.reports.emptyDesc}
         />
       ) : (
         <div className="space-y-4">
@@ -205,12 +222,12 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ patient }) => {
                   <table className="w-full text-xs text-left">
                     <thead className="bg-[#F5F8FA] text-[#52677C]">
                       <tr>
-                        <th className="p-2.5 rounded-l-lg">Test Name</th>
-                        <th className="p-2.5">Value</th>
-                        <th className="p-2.5">Reference</th>
-                        <th className="p-2.5">Confidence</th>
-                        <th className="p-2.5">Verification</th>
-                        <th className="p-2.5 rounded-r-lg text-right">Actions</th>
+                        <th className="p-2.5 rounded-l-lg">{t.reports.testName}</th>
+                        <th className="p-2.5">{t.reports.value}</th>
+                        <th className="p-2.5">{t.reports.reference}</th>
+                        <th className="p-2.5">{t.reports.confidence}</th>
+                        <th className="p-2.5">{t.reports.verification}</th>
+                        <th className="p-2.5 rounded-r-lg text-right">{t.reports.actions}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#F0F4F8]">
@@ -223,18 +240,18 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ patient }) => {
                           <td className="p-2.5">
                             {lv.verified_by_user ? (
                               <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold">
-                                <CheckCircle2 className="w-3.5 h-3.5" /> Verified
+                                <CheckCircle2 className="w-3.5 h-3.5" /> {t.reports.verified}
                               </span>
                             ) : (
                               <span className="inline-flex items-center gap-1 text-amber-700 font-semibold">
-                                <AlertTriangle className="w-3.5 h-3.5" /> Needs Review
+                                <AlertTriangle className="w-3.5 h-3.5" /> {t.reports.needsReview}
                               </span>
                             )}
                           </td>
                           <td className="p-2.5 text-right whitespace-nowrap space-x-2">
                             {!lv.verified_by_user && (
                               <button type="button" onClick={() => handleVerifyLab(lv)} className="text-[#087F8C] font-semibold hover:underline">
-                                Confirm
+                                {t.common.confirm}
                               </button>
                             )}
                             <button
@@ -246,7 +263,7 @@ export const ReportsPage: React.FC<ReportsPageProps> = ({ patient }) => {
                               }}
                               className="text-[#142B45] font-semibold hover:underline"
                             >
-                              Edit
+                              {t.common.edit}
                             </button>
                           </td>
                         </tr>

@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
-import { ArrowRight, CheckCircle2, Eye, KeyRound, Lock, Mail, ShieldCheck } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Eye, Globe, KeyRound, Lock, Mail, ShieldCheck } from 'lucide-react';
 import { JauviLogo } from '../components/JauviLogo';
 import { apiFetch, setToken } from '../lib/api';
-import type { User } from '../types';
+import { I18N, LANGUAGE_LABELS } from '../lib/i18n';
+import type { Language, User } from '../types';
 
 interface AuthPageProps {
+  language: Language;
+  onChangeLanguage: (lang: Language) => void;
   onAuthenticated: (user: User) => void;
 }
 
@@ -18,7 +21,8 @@ const DEMO_ACCOUNTS = [
 
 type AuthTab = 'email' | 'password' | 'register' | 'reset';
 
-export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated }) => {
+export const AuthPage: React.FC<AuthPageProps> = ({ language, onChangeLanguage, onAuthenticated }) => {
+  const t = I18N[language];
   const isLocalDemo = import.meta.env.DEV;
   const [tab, setTab] = useState<AuthTab>('email');
   const [email, setEmail] = useState('');
@@ -219,20 +223,35 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated }) => {
       <main className="flex-1 flex items-center justify-center p-6 sm:p-10">
         <div className="w-full max-w-md space-y-5">
           <section className="jauvi-card p-6 sm:p-8 shadow-sm" aria-labelledby="auth-heading">
-            <h2 id="auth-heading" className="text-xl font-bold text-[#142B45] mb-1">
-              Welcome to JAUVI HEALTH
-            </h2>
-            <p className="text-xs text-[#52677C] mb-5">
-              Sign in simply with any email in local demo mode, or use password, registration, or recovery below.
-            </p>
+            <div className="flex items-start justify-between gap-2 mb-5">
+              <div>
+                <h2 id="auth-heading" className="text-xl font-bold text-[#142B45]">
+                  {t.auth.welcome}
+                </h2>
+                <p className="text-xs text-[#52677C] mt-0.5">{t.auth.subtitle}</p>
+              </div>
+              <div className="flex items-center gap-1 border border-[#DDE6EC] rounded-lg px-2 py-1 bg-[#F5F8FA] shrink-0">
+                <Globe className="w-3.5 h-3.5 text-[#52677C]" />
+                <select
+                  aria-label="Language"
+                  value={language}
+                  onChange={(e) => onChangeLanguage(e.target.value as Language)}
+                  className="text-xs font-semibold text-[#142B45] bg-transparent outline-none cursor-pointer"
+                >
+                  {(['en', 'ta', 'hi'] as Language[]).map((l) => (
+                    <option key={l} value={l}>{LANGUAGE_LABELS[l]}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
 
             {/* Tabs */}
             <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-[#F5F8FA] border border-[#DDE6EC] mb-5" role="tablist">
               {([
-                { k: 'email', label: 'Email' },
-                { k: 'password', label: 'Password' },
-                { k: 'register', label: 'Register' },
-                { k: 'reset', label: 'Reset' },
+                { k: 'email', label: t.auth.tabEmail },
+                { k: 'password', label: t.auth.tabPassword },
+                { k: 'register', label: t.auth.tabRegister },
+                { k: 'reset', label: t.auth.tabReset },
               ] as Array<{ k: AuthTab; label: string }>).map((item) => (
                 <button
                   key={item.k}
@@ -279,7 +298,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated }) => {
               <form onSubmit={handleQuickEmailSubmit} className="space-y-4">
                 <div>
                   <label className="block text-xs font-semibold text-[#142B45] mb-1.5" htmlFor="quick-email">
-                    Enter your email address
+                    {t.auth.emailLabel}
                   </label>
                   <div className="relative">
                     <Mail className="w-4 h-4 text-[#627D98] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -303,11 +322,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated }) => {
                 </div>
 
                 {isLocalDemo ? (
-                  <p className="text-[11px] text-[#52677C] bg-[#F5F8FA] border border-[#E5EDF2] rounded-xl p-3 leading-relaxed">
-                    <strong>Simple Demo Sign-In:</strong> Enter any email address to jump straight in as a{' '}
-                    <strong>Patient (Demo)</strong>. For safety, this never grants Admin or Doctor permissions and
-                    uses synthetic demo records only.
-                  </p>
+                  <p className="text-[11px] text-[#52677C] leading-relaxed">{t.auth.demoHint}</p>
                 ) : (
                   otpRequested && (
                     <div>
@@ -332,12 +347,12 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated }) => {
 
                 <button type="submit" disabled={loading} className="w-full jauvi-btn-primary py-2.5 text-sm flex items-center justify-center gap-2">
                   {loading
-                    ? 'Signing in...'
+                    ? t.common.loading
                     : isLocalDemo
-                    ? 'Continue with Email'
+                    ? t.auth.continueEmail
                     : otpRequested
-                    ? 'Verify Code & Continue'
-                    : 'Send Verification Code'}
+                    ? t.auth.verifyContinue
+                    : t.auth.sendCode}
                   {!loading && <ArrowRight className="w-4 h-4" />}
                 </button>
               </form>
@@ -477,10 +492,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onAuthenticated }) => {
             <div className="flex items-center justify-between mb-2.5">
               <span className="text-xs font-bold text-[#142B45] flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-[#087F8C]" />
-                One-Click Role Demos (Synthetic Data)
+                {t.auth.roleDemos}
               </span>
               <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#FDF5DF] text-[#7A5904] border border-[#E9B949]">
-                DEMO ONLY
+                {t.common.demo}
               </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">

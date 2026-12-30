@@ -13,6 +13,8 @@ import {
 } from 'recharts';
 import { FlaskConical, Database, AlertTriangle } from 'lucide-react';
 import { apiFetch } from '../lib/api';
+import { I18N } from '../lib/i18n';
+import type { Language } from '../types';
 import { ErrorState, LoadingState, StatusBadge } from '../components/StateViews';
 
 interface ModelMetrics {
@@ -72,7 +74,8 @@ interface ResearchResponse {
   }>;
 }
 
-export const ResearchPage: React.FC = () => {
+export const ResearchPage: React.FC<{ language: Language }> = ({ language }) => {
+  const t = I18N[language];
   const [data, setData] = useState<ResearchResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -92,32 +95,23 @@ export const ResearchPage: React.FC = () => {
     load();
   }, []);
 
-  if (loading) return <LoadingState message="Loading research experiments & fairness audits..." />;
-  if (error || !data) return <ErrorState message={error || 'Research data unavailable.'} onRetry={load} />;
+  if (loading) return <LoadingState message={t.common.loading} />;
+  if (error || !data) return <ErrorState message={error || t.common.noData} onRetry={load} />;
 
   const ev = data.evaluation;
   const selectedEntry = ev?.model_comparison.find((m) => m.model_name === ev.selected_model);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <h2 className="text-xl font-bold text-[#142B45] flex items-center gap-2">
-            <FlaskConical className="w-5 h-5 text-[#087F8C]" /> Research, Fairness & Explainable AI
+            <FlaskConical className="w-5 h-5 text-[#087F8C]" /> {t.research.title}
           </h2>
-          <p className="text-sm text-[#52677C] mt-1 font-medium">{data.research_theme}</p>
+          <p className="text-sm text-[#52677C] mt-0.5">{t.research.subtitle}</p>
         </div>
-        <StatusBadge label="EXPERIMENTAL · NOT CLINICALLY VALIDATED" tone="gold" />
+        <StatusBadge label="SYNTHETIC BENCHMARK" tone="gold" />
       </div>
-
-      {ev && (
-        <div className="p-4 rounded-xl bg-[#FDF5DF] border border-[#E9B949] text-xs text-[#5C4A00] flex items-start gap-2.5">
-          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-          <div>
-            <strong>Dataset Integrity Notice:</strong> {ev.disclaimer}
-          </div>
-        </div>
-      )}
 
       {/* 8 Research Pillars */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5">
@@ -140,7 +134,7 @@ export const ResearchPage: React.FC = () => {
           {/* Model Comparison Table */}
           <div className="jauvi-card p-5 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <h3 className="font-bold text-base text-[#142B45]">Algorithm Comparison (Held-Out Test Set, n={ev.split_summary.test_patients})</h3>
+              <h3 className="font-bold text-base text-[#142B45]">{t.research.comparisonTitle} (n={ev.split_summary.test_patients})</h3>
               <span className="text-xs text-[#52677C]">
                 Selected via Validation ROC-AUC: <strong className="text-[#087F8C]">{ev.selected_model}</strong>
               </span>
@@ -182,7 +176,7 @@ export const ResearchPage: React.FC = () => {
           {/* ROC, Calibration & Confusion Matrix */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="jauvi-card p-5 space-y-2">
-              <h3 className="font-bold text-sm text-[#142B45]">ROC Curve (Held-Out Test)</h3>
+              <h3 className="font-bold text-sm text-[#142B45]">{t.research.rocTitle}</h3>
               <div className="h-56">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={ev.roc_curve}>
@@ -198,7 +192,7 @@ export const ResearchPage: React.FC = () => {
             </div>
 
             <div className="jauvi-card p-5 space-y-2">
-              <h3 className="font-bold text-sm text-[#142B45]">Calibration (Reliability Diagram)</h3>
+              <h3 className="font-bold text-sm text-[#142B45]">{t.research.calibrationTitle}</h3>
               <div className="h-56">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={ev.calibration_curve}>
@@ -215,7 +209,7 @@ export const ResearchPage: React.FC = () => {
 
             {selectedEntry && (
               <div className="jauvi-card p-5 space-y-3">
-                <h3 className="font-bold text-sm text-[#142B45]">Confusion Matrix (Selected Model)</h3>
+                <h3 className="font-bold text-sm text-[#142B45]">{t.research.confusionTitle}</h3>
                 <div className="grid grid-cols-2 gap-3 text-center pt-3">
                   <div className="p-4 rounded-xl bg-[#E6F4F5] border border-[#B4DDE1]">
                     <div className="text-[11px] font-semibold text-[#06636E]">True Negatives</div>
@@ -241,7 +235,7 @@ export const ResearchPage: React.FC = () => {
           {/* Fairness, Lighting & Missing-Data Charts */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div className="jauvi-card p-5 space-y-3">
-              <h3 className="font-bold text-sm text-[#142B45]">Fairness Audit — Fitzpatrick Skin-Tone Groups (ROC-AUC)</h3>
+              <h3 className="font-bold text-sm text-[#142B45]">{t.research.fairnessTitle}</h3>
               <div className="h-56">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={ev.experiments.skin_pigmentation_fairness}>
@@ -257,7 +251,7 @@ export const ResearchPage: React.FC = () => {
             </div>
 
             <div className="jauvi-card p-5 space-y-3">
-              <h3 className="font-bold text-sm text-[#142B45]">Missing-Data Stress Test (ROC-AUC Degradation)</h3>
+              <h3 className="font-bold text-sm text-[#142B45]">{t.research.missingTitle}</h3>
               <div className="h-56">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={ev.experiments.missing_data_stress_test} layout="vertical" margin={{ left: 12, right: 16 }}>
@@ -320,7 +314,7 @@ export const ResearchPage: React.FC = () => {
       {/* Dataset Registry */}
       <section className="space-y-3">
         <h3 className="text-lg font-bold text-[#142B45] flex items-center gap-2">
-          <Database className="w-5 h-5 text-[#087F8C]" /> Dataset Integrity Registry
+          <Database className="w-5 h-5 text-[#087F8C]" /> {t.research.datasetsTitle}
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {data.datasets.map((d) => (

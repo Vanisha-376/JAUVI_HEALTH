@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { Plus, Baby, User, Smile, Trash2, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { apiFetch } from '../lib/api';
-import type { NavKey, PatientGroup, PatientProfile } from '../types';
+import { I18N } from '../lib/i18n';
+import type { Language, NavKey, PatientGroup, PatientProfile } from '../types';
 import { Modal } from '../components/Modal';
 import { EmptyState, StatusBadge } from '../components/StateViews';
 
 interface PatientsPageProps {
+  language: Language;
   patients: PatientProfile[];
   onRefresh: () => Promise<void>;
   onSelectPatient: (id: number) => void;
@@ -36,11 +38,13 @@ const NEWBORN_RISK_OPTIONS = [
 ];
 
 export const PatientsPage: React.FC<PatientsPageProps> = ({
+  language,
   patients,
   onRefresh,
   onSelectPatient,
   onNavigate,
 }) => {
+  const t = I18N[language];
   const [modalOpen, setModalOpen] = useState(false);
   const [group, setGroup] = useState<PatientGroup>('adult');
   const [displayName, setDisplayName] = useState('');
@@ -153,16 +157,14 @@ export const PatientsPage: React.FC<PatientsPageProps> = ({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-[#142B45]">Patient & Family Profiles</h2>
-          <p className="text-sm text-[#52677C] mt-1">
-            Dedicated, age-appropriate forms for <strong>Adults</strong>, <strong>Children</strong>, and <strong>Newborns</strong> — never one generic form.
-          </p>
+          <h2 className="text-xl font-bold text-[#142B45]">{t.patients.title}</h2>
+          <p className="text-sm text-[#52677C] mt-1">{t.patients.subtitle}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {([
-            { g: 'adult' as PatientGroup, label: 'Add Adult', icon: User },
-            { g: 'child' as PatientGroup, label: 'Add Child', icon: Smile },
-            { g: 'newborn' as PatientGroup, label: 'Add Newborn', icon: Baby },
+            { g: 'adult' as PatientGroup, label: t.patients.addAdult, icon: User },
+            { g: 'child' as PatientGroup, label: t.patients.addChild, icon: Smile },
+            { g: 'newborn' as PatientGroup, label: t.patients.addNewborn, icon: Baby },
           ]).map((btn) => (
             <button
               key={btn.g}
@@ -181,8 +183,8 @@ export const PatientsPage: React.FC<PatientsPageProps> = ({
 
       {patients.length === 0 ? (
         <EmptyState
-          title="No profiles yet"
-          description="Create an Adult, Child, or Newborn profile to unlock camera screening, medical report uploads, and age-specific AI assessment."
+          title={t.patients.emptyTitle}
+          description={t.patients.emptyDesc}
           action={
             <button
               type="button"
@@ -192,7 +194,7 @@ export const PatientsPage: React.FC<PatientsPageProps> = ({
               }}
               className="jauvi-btn-primary px-5 py-2.5 text-sm"
             >
-              Create First Profile
+              {t.patients.createFirst}
             </button>
           }
         />
@@ -211,7 +213,7 @@ export const PatientsPage: React.FC<PatientsPageProps> = ({
                       <div className="text-xs text-[#52677C] capitalize">{p.patient_group} workflow</div>
                     </div>
                   </div>
-                  <StatusBadge label={p.is_demo ? 'DEMO' : `${Math.round(p.completeness * 100)}% complete`} tone={p.is_demo ? 'gold' : 'teal'} />
+                  <StatusBadge label={p.is_demo ? t.common.demo : `${Math.round(p.completeness * 100)}% ${t.patients.complete}`} tone={p.is_demo ? 'gold' : 'teal'} />
                 </div>
 
                 <div className="mt-4 space-y-1.5 text-xs text-[#334E68]">
@@ -240,7 +242,7 @@ export const PatientsPage: React.FC<PatientsPageProps> = ({
                   }}
                   className="text-xs font-semibold text-[#087F8C] hover:underline flex items-center gap-1"
                 >
-                  Run Assessment <ArrowRight className="w-3.5 h-3.5" />
+                  {t.patients.runAssessment} <ArrowRight className="w-3.5 h-3.5" />
                 </button>
                 <button
                   type="button"

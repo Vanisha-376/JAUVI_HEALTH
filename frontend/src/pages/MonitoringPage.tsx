@@ -10,7 +10,8 @@ import {
 } from 'recharts';
 import { Plus, Calendar, CheckCircle2, Activity } from 'lucide-react';
 import { apiFetch } from '../lib/api';
-import type { PatientProfile, User } from '../types';
+import { I18N } from '../lib/i18n';
+import type { Language, PatientProfile, User } from '../types';
 import { EmptyState, StatusBadge } from '../components/StateViews';
 import { Modal } from '../components/Modal';
 
@@ -55,11 +56,13 @@ interface MonitoringData {
 }
 
 interface MonitoringPageProps {
+  language: Language;
   user: User;
   patient: PatientProfile | null;
 }
 
-export const MonitoringPage: React.FC<MonitoringPageProps> = ({ user, patient }) => {
+export const MonitoringPage: React.FC<MonitoringPageProps> = ({ language, user, patient }) => {
+  const t = I18N[language];
   const [data, setData] = useState<MonitoringData | null>(null);
   const [loading, setLoading] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
@@ -155,24 +158,22 @@ export const MonitoringPage: React.FC<MonitoringPageProps> = ({ user, patient })
   };
 
   if (!patient) {
-    return <EmptyState title="Select a patient profile first" description="Choose a profile in My Health to view monitoring history, trends, and appointments." />;
+    return <EmptyState title={t.common.selectProfileTitle} description={t.common.selectProfileDesc} />;
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-[#142B45]">Patient Monitoring & Early Warning</h2>
-          <p className="text-sm text-[#52677C] mt-1">
-            Organized history, bilirubin chart, symptoms & follow-up reminders for <strong>{patient.display_name}</strong>.
-          </p>
+          <h2 className="text-xl font-bold text-[#142B45]">{t.monitoring.title}</h2>
+          <p className="text-sm text-[#52677C] mt-0.5">{t.monitoring.subtitle}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => setLogOpen(true)} className="jauvi-btn-primary px-4 py-2 text-sm flex items-center gap-1.5">
-            <Plus className="w-4 h-4" /> Log Entry
+            <Plus className="w-4 h-4" /> {t.monitoring.logEntry}
           </button>
           <button type="button" onClick={() => setApptOpen(true)} className="jauvi-btn-secondary px-4 py-2 text-sm flex items-center gap-1.5">
-            <Calendar className="w-4 h-4" /> Schedule Visit
+            <Calendar className="w-4 h-4" /> {t.monitoring.scheduleVisit}
           </button>
         </div>
       </div>
@@ -187,11 +188,11 @@ export const MonitoringPage: React.FC<MonitoringPageProps> = ({ user, patient })
           <div className="jauvi-card p-6 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-base text-[#142B45] flex items-center gap-2">
-                <Activity className="w-4 h-4 text-[#087F8C]" /> Recorded Bilirubin Timeline (mg/dL)
+                <Activity className="w-4 h-4 text-[#087F8C]" /> {t.monitoring.trendTitle}
               </h3>
             </div>
             {data.bilirubin_trend.length < 1 ? (
-              <p className="text-sm text-[#627D98] py-8 text-center">No numeric bilirubin entries recorded yet. Add one via 'Log Entry' or 'Medical Reports'.</p>
+              <p className="text-sm text-[#627D98] py-8 text-center">{t.monitoring.noTrend}</p>
             ) : (
               <div className="w-full h-64">
                 <ResponsiveContainer width="100%" height="100%">
@@ -211,9 +212,9 @@ export const MonitoringPage: React.FC<MonitoringPageProps> = ({ user, patient })
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Chronological Monitoring Log */}
             <div className="jauvi-card p-5 space-y-3">
-              <h3 className="font-bold text-sm text-[#142B45]">Symptom & Observation Timeline</h3>
+              <h3 className="font-bold text-sm text-[#142B45]">{t.monitoring.timelineTitle}</h3>
               {data.records.length === 0 ? (
-                <p className="text-xs text-[#627D98] py-4">No entries logged yet.</p>
+                <p className="text-xs text-[#627D98] py-4">{t.monitoring.noEntries}</p>
               ) : (
                 <div className="space-y-2.5 max-h-96 overflow-y-auto pr-1">
                   {data.records.map((r) => (
@@ -251,9 +252,9 @@ export const MonitoringPage: React.FC<MonitoringPageProps> = ({ user, patient })
 
             {/* Appointments & Follow-Up Reminders */}
             <div className="jauvi-card p-5 space-y-3">
-              <h3 className="font-bold text-sm text-[#142B45]">Appointments & Follow-up Reminders</h3>
+              <h3 className="font-bold text-sm text-[#142B45]">{t.monitoring.visitsTitle}</h3>
               {data.appointments.length === 0 ? (
-                <p className="text-xs text-[#627D98] py-4">No appointments scheduled.</p>
+                <p className="text-xs text-[#627D98] py-4">{t.monitoring.noVisits}</p>
               ) : (
                 <div className="space-y-2.5">
                   {data.appointments.map((a) => (

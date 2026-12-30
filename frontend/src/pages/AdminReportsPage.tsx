@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { FileDown, FileSpreadsheet, ShieldCheck, Users, Server, ClipboardList } from 'lucide-react';
 import { apiFetch, downloadAuthenticatedFile } from '../lib/api';
-import type { PatientProfile, User } from '../types';
+import { I18N } from '../lib/i18n';
+import type { Language, PatientProfile, User } from '../types';
 import { StatusBadge } from '../components/StateViews';
 
 interface AdminReportsPageProps {
+  language: Language;
   user: User;
   patients: PatientProfile[];
   selectedPatient: PatientProfile | null;
@@ -37,7 +39,8 @@ interface AuditLogRow {
   created_at: string | null;
 }
 
-export const AdminReportsPage: React.FC<AdminReportsPageProps> = ({ user, patients, selectedPatient }) => {
+export const AdminReportsPage: React.FC<AdminReportsPageProps> = ({ language, user, patients, selectedPatient }) => {
+  const t = I18N[language];
   const [exportPid, setExportPid] = useState<number | null>(selectedPatient?.id ?? patients[0]?.id ?? null);
   const [downloading, setDownloading] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -121,20 +124,18 @@ export const AdminReportsPage: React.FC<AdminReportsPageProps> = ({ user, patien
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <h2 className="text-xl font-bold text-[#142B45]">Reports, Administration & Security</h2>
-          <p className="text-sm text-[#52677C] mt-1">
-            Export PDF/CSV clinical summaries and inspect role-gated system health, user roles, and audit logs.
-          </p>
+          <h2 className="text-xl font-bold text-[#142B45]">{t.admin.title}</h2>
+          <p className="text-sm text-[#52677C] mt-0.5">{t.admin.subtitle}</p>
         </div>
-        <StatusBadge label={`ROLE: ${user.role_display_name.toUpperCase()}`} tone="navy" />
+        <StatusBadge label={`${t.common.role}: ${user.role_display_name}`} tone="navy" />
       </div>
 
       {msg && <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">{msg}</div>}
       {err && <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-sm">{err}</div>}
 
-      {/* Report Export Panel (available to all authenticated users for their authorized patients) */}
+      {/* Report Export Panel */}
       <section className="jauvi-card p-6 space-y-4">
-        <h3 className="font-bold text-base text-[#142B45]">Export Patient Summary Reports</h3>
+        <h3 className="font-bold text-base text-[#142B45]">{t.admin.exportTitle}</h3>
         {patients.length === 0 ? (
           <p className="text-sm text-[#52677C]">Create a patient profile in My Health first to generate PDF or CSV reports.</p>
         ) : (
@@ -152,10 +153,10 @@ export const AdminReportsPage: React.FC<AdminReportsPageProps> = ({ user, patien
               ))}
             </select>
             <button type="button" disabled={downloading} onClick={handleExportPdf} className="jauvi-btn-primary px-5 py-2.5 text-sm flex items-center justify-center gap-2">
-              <FileDown className="w-4 h-4" /> Download PDF Summary
+              <FileDown className="w-4 h-4" /> {t.admin.downloadPdf}
             </button>
             <button type="button" disabled={downloading} onClick={handleExportCsv} className="jauvi-btn-secondary px-5 py-2.5 text-sm flex items-center justify-center gap-2">
-              <FileSpreadsheet className="w-4 h-4" /> Export CSV Data
+              <FileSpreadsheet className="w-4 h-4" /> {t.admin.exportCsv}
             </button>
           </div>
         )}
@@ -168,7 +169,7 @@ export const AdminReportsPage: React.FC<AdminReportsPageProps> = ({ user, patien
       {canSeeSummary && sysSummary && (
         <section className="jauvi-card p-6 space-y-4">
           <h3 className="font-bold text-base text-[#142B45] flex items-center gap-2">
-            <Server className="w-4 h-4 text-[#087F8C]" /> System Status & Security Posture
+            <Server className="w-4 h-4 text-[#087F8C]" /> {t.admin.systemStatus}
           </h3>
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 text-center">
             {Object.entries(sysSummary.counts).map(([k, v]) => (
@@ -190,7 +191,7 @@ export const AdminReportsPage: React.FC<AdminReportsPageProps> = ({ user, patien
         <>
           <section className="jauvi-card p-6 space-y-4">
             <h3 className="font-bold text-base text-[#142B45] flex items-center gap-2">
-              <Users className="w-4 h-4 text-[#087F8C]" /> User & Role Management (Admin Only)
+              <Users className="w-4 h-4 text-[#087F8C]" /> {t.admin.userMgmt}
             </h3>
             <div className="overflow-x-auto">
               <table className="w-full text-xs text-left">
@@ -231,7 +232,7 @@ export const AdminReportsPage: React.FC<AdminReportsPageProps> = ({ user, patien
 
           <section className="jauvi-card p-6 space-y-4">
             <h3 className="font-bold text-base text-[#142B45] flex items-center gap-2">
-              <ClipboardList className="w-4 h-4 text-[#087F8C]" /> Security Audit Trail (Recent 30 Events)
+              <ClipboardList className="w-4 h-4 text-[#087F8C]" /> {t.admin.auditTrail}
             </h3>
             <div className="overflow-x-auto max-h-80 overflow-y-auto">
               <table className="w-full text-xs text-left">
@@ -265,7 +266,7 @@ export const AdminReportsPage: React.FC<AdminReportsPageProps> = ({ user, patien
         <div className="jauvi-card p-5 flex items-start gap-3 text-xs text-[#52677C]">
           <ShieldCheck className="w-5 h-5 text-[#087F8C] shrink-0" />
           <div>
-            <strong className="text-[#142B45]">Role-Based Access Protected:</strong> User management and system security audit logs are restricted exclusively to Administrator accounts. Ordinary users can export reports for their own authorized profiles above.
+            <span>{t.admin.restrictedNote}</span>
           </div>
         </div>
       )}

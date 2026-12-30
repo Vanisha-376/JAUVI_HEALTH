@@ -13,21 +13,24 @@ import {
   XCircle,
 } from 'lucide-react';
 import { apiFetch } from '../lib/api';
-import type { CameraAnalysisResult, PatientProfile } from '../types';
+import { I18N } from '../lib/i18n';
+import type { CameraAnalysisResult, Language, PatientProfile } from '../types';
 import { EmptyState, StatusBadge } from '../components/StateViews';
 
 interface CameraPageProps {
+  language: Language;
   patient: PatientProfile | null;
 }
 
 const REGIONS = [
-  { id: 'sclera', label: 'Sclera (Eye White)', role: 'Primary', icon: Eye, tip: 'Look gently aside in even natural daylight so the white portion of the eye is visible without flash.' },
-  { id: 'face', label: 'Face', role: 'Supplementary', icon: User, tip: 'Center the face evenly without harsh side shadows or warm incandescent bulbs.' },
-  { id: 'skin', label: 'Visible Skin', role: 'Supplementary', icon: Sun, tip: 'Capture inner forearm or forehead patch steadily from 15–25 cm away.' },
-  { id: 'palm', label: 'Palm', role: 'Supplementary', icon: Hand, tip: 'Keep palm open and flat under neutral white or daylight illumination.' },
+  { id: 'sclera' as const, role: 'primary' as const, icon: Eye },
+  { id: 'face' as const, role: 'supplementary' as const, icon: User },
+  { id: 'skin' as const, role: 'supplementary' as const, icon: Sun },
+  { id: 'palm' as const, role: 'supplementary' as const, icon: Hand },
 ];
 
-export const CameraPage: React.FC<CameraPageProps> = ({ patient }) => {
+export const CameraPage: React.FC<CameraPageProps> = ({ language, patient }) => {
+  const t = I18N[language];
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -176,29 +179,25 @@ export const CameraPage: React.FC<CameraPageProps> = ({ patient }) => {
   if (!patient) {
     return (
       <EmptyState
-        title="Select a patient profile first"
-        description="Create or choose an Adult, Child, or Newborn profile in My Health before capturing a camera observation."
+        title={t.common.selectProfileTitle}
+        description={t.common.selectProfileDesc}
       />
     );
   }
 
-  const activeRegion = REGIONS.find((r) => r.id === region) || REGIONS[0];
-
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <h2 className="text-xl font-bold text-[#142B45]">Real-Time Multi-Region Camera Intelligence</h2>
-          <p className="text-sm text-[#52677C] mt-1">
-            Active Profile: <strong className="text-[#142B45]">{patient.display_name}</strong> ({patient.patient_group}) · OpenCV Image-Quality Assessment & ROI Detection
-          </p>
+          <h2 className="text-xl font-bold text-[#142B45]">{t.camera.title}</h2>
+          <p className="text-sm text-[#52677C] mt-0.5">{t.camera.subtitle}</p>
         </div>
-        <StatusBadge label="NON-DIAGNOSTIC OBSERVATION" tone="gold" />
+        <span className="text-xs text-[#52677C]">{t.cameraNoteShort}</span>
       </div>
 
       {patient.patient_group === 'newborn' && (
-        <div className="p-4 rounded-xl bg-red-50 border border-red-300 text-red-900 text-sm font-medium">
-          <strong>CRITICAL NEWBORN CAUTION:</strong> Never use camera screening to rule out neonatal jaundice or replace recommended bilirubin measurement (TcB/TSB) and pediatric evaluation.
+        <div className="px-4 py-2.5 rounded-xl bg-[#FDF5DF] border border-[#E9B949] text-[#5C4A00] text-xs font-medium">
+          {t.newbornNoteShort}
         </div>
       )}
 
@@ -220,26 +219,22 @@ export const CameraPage: React.FC<CameraPageProps> = ({ patient }) => {
             >
               <div className="flex items-center justify-between mb-1.5">
                 <r.icon className={`w-5 h-5 ${selected ? 'text-[#087F8C]' : 'text-[#627D98]'}`} />
-                <span className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${r.role === 'Primary' ? 'bg-[#087F8C] text-white' : 'bg-[#EDF2F6] text-[#52677C]'}`}>
-                  {r.role}
+                <span className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${r.role === 'primary' ? 'bg-[#087F8C] text-white' : 'bg-[#EDF2F6] text-[#52677C]'}`}>
+                  {r.role === 'primary' ? t.camera.primary : t.camera.supplementary}
                 </span>
               </div>
-              <div className="text-sm font-bold text-[#142B45]">{r.label}</div>
+              <div className="text-sm font-bold text-[#142B45]">{t.camera.regions[r.id]}</div>
             </button>
           );
         })}
       </div>
-
-      <p className="text-xs text-[#52677C] bg-white border border-[#DDE6EC] rounded-xl px-4 py-2.5">
-        <strong>Guidance:</strong> {activeRegion.tip} Note: Nails and tongue are educational references only and are not used as standalone indicators.
-      </p>
 
       {/* Main Capture & Results Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Left: Live Camera / Preview */}
         <div className="jauvi-card p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="font-bold text-sm text-[#142B45]">Capture Preview</h3>
+            <h3 className="font-bold text-sm text-[#142B45]">{t.camera.capturePreview}</h3>
             <select
               aria-label="Ambient lighting condition"
               value={lightingNote}
@@ -268,8 +263,7 @@ export const CameraPage: React.FC<CameraPageProps> = ({ patient }) => {
             {!cameraActive && !capturedUrl && (
               <div className="text-center p-6 text-[#CFE6EA] space-y-2">
                 <Camera className="w-10 h-10 mx-auto text-[#E9B949]" />
-                <p className="text-sm font-medium">Start live camera or upload a photo to run OpenCV quality checks.</p>
-                <p className="text-xs text-[#9FB3C8]">Images are analyzed strictly for quality & experimental chromatic indices.</p>
+                <p className="text-sm font-medium">{t.camera.emptyPreview}</p>
               </div>
             )}
           </div>
@@ -283,42 +277,42 @@ export const CameraPage: React.FC<CameraPageProps> = ({ patient }) => {
           <div className="flex flex-wrap gap-2.5">
             {!cameraActive && !capturedBlob && (
               <button type="button" onClick={startCamera} className="jauvi-btn-primary px-4 py-2.5 text-sm flex items-center gap-2">
-                <Camera className="w-4 h-4" /> Enable Live Camera
+                <Camera className="w-4 h-4" /> {t.camera.enableCamera}
               </button>
             )}
             {cameraActive && (
               <>
                 <button type="button" onClick={captureFrame} className="jauvi-btn-primary px-4 py-2.5 text-sm flex items-center gap-2">
-                  <Camera className="w-4 h-4" /> Capture Frame
+                  <Camera className="w-4 h-4" /> {t.camera.captureFrame}
                 </button>
                 <button type="button" onClick={stopCamera} className="jauvi-btn-secondary px-4 py-2.5 text-sm flex items-center gap-2">
-                  <VideoOff className="w-4 h-4" /> Stop Camera
+                  <VideoOff className="w-4 h-4" /> {t.camera.stopCamera}
                 </button>
               </>
             )}
             {capturedBlob && (
               <>
                 <button type="button" onClick={handleAnalyze} disabled={analyzing} className="jauvi-btn-primary px-5 py-2.5 text-sm">
-                  {analyzing ? 'Analyzing with OpenCV...' : 'Analyze Image Quality'}
+                  {analyzing ? t.camera.analyzing : t.camera.analyze}
                 </button>
                 <button type="button" onClick={handleRetake} className="jauvi-btn-secondary px-4 py-2.5 text-sm flex items-center gap-2">
-                  <RotateCcw className="w-4 h-4" /> Retake
+                  <RotateCcw className="w-4 h-4" /> {t.camera.retake}
                 </button>
               </>
             )}
             <input ref={fileInputRef} type="file" accept=".jpg,.jpeg,.png,.webp" className="hidden" onChange={handleFilePick} />
             <button type="button" onClick={() => fileInputRef.current?.click()} className="jauvi-btn-secondary px-4 py-2.5 text-sm flex items-center gap-2">
-              <Upload className="w-4 h-4" /> Upload Image
+              <Upload className="w-4 h-4" /> {t.camera.uploadImage}
             </button>
           </div>
         </div>
 
         {/* Right: Analysis & Quality Feedback */}
         <div className="jauvi-card p-5 space-y-4">
-          <h3 className="font-bold text-sm text-[#142B45]">Image-Quality Assessment & ROI Output</h3>
+          <h3 className="font-bold text-sm text-[#142B45]">{t.camera.qualityOutput}</h3>
           {!analysis ? (
             <div className="py-12 text-center text-sm text-[#627D98] border border-dashed border-[#DDE6EC] rounded-xl px-6">
-              Capture or upload an image and click <strong>Analyze Image Quality</strong> to evaluate lighting, blur, exposure, glare, resolution, white-balance cast, and ROI framing.
+              {t.camera.emptyResult}
             </div>
           ) : (
             <div className="space-y-4">
@@ -336,7 +330,7 @@ export const CameraPage: React.FC<CameraPageProps> = ({ patient }) => {
                   </span>
                 </div>
                 <StatusBadge
-                  label={analysis.quality_status === 'pass' ? 'QUALITY PASS' : analysis.quality_status === 'warn' ? 'FAIR / WARN' : 'PLEASE RETAKE'}
+                  label={analysis.quality_status === 'pass' ? t.camera.pass : analysis.quality_status === 'warn' ? t.camera.warn : t.camera.retakeBadge}
                   tone={analysis.quality_status === 'pass' ? 'green' : analysis.quality_status === 'warn' ? 'gold' : 'red'}
                 />
               </div>
@@ -401,7 +395,7 @@ export const CameraPage: React.FC<CameraPageProps> = ({ patient }) => {
       {/* Observation History */}
       {history.length > 0 && (
         <div className="jauvi-card p-5 space-y-3">
-          <h3 className="font-bold text-sm text-[#142B45]">Recent Observation History</h3>
+          <h3 className="font-bold text-sm text-[#142B45]">{t.camera.recentHistory}</h3>
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
               <thead className="text-[#52677C] border-b border-[#DDE6EC]">

@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { BookOpen, ExternalLink, Globe, ShieldCheck } from 'lucide-react';
 import { apiFetch } from '../lib/api';
+import { I18N } from '../lib/i18n';
+import type { Language } from '../types';
 import { ErrorState, LoadingState, StatusBadge } from '../components/StateViews';
 
 interface RegionalProfile {
@@ -51,7 +53,8 @@ interface InfoOverview {
   integrity_note: string;
 }
 
-export const InfoPage: React.FC = () => {
+export const InfoPage: React.FC<{ language: Language }> = ({ language }) => {
+  const t = I18N[language];
   const [data, setData] = useState<InfoOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -72,23 +75,17 @@ export const InfoPage: React.FC = () => {
     load();
   }, []);
 
-  if (loading) return <LoadingState message="Loading Global Jaundice Intelligence..." />;
-  if (error || !data) return <ErrorState message={error || 'Information unavailable.'} onRetry={load} />;
+  if (loading) return <LoadingState message={t.common.loading} />;
+  if (error || !data) return <ErrorState message={error || t.common.noData} onRetry={load} />;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <h2 className="text-xl font-bold text-[#142B45]">Global Jaundice Intelligence</h2>
-          <p className="text-sm text-[#52677C] mt-1">
-            Reliable, source-cited educational guidance covering adults, children, and newborns worldwide.
-          </p>
+          <h2 className="text-xl font-bold text-[#142B45]">{t.info.title}</h2>
+          <p className="text-sm text-[#52677C] mt-0.5">{t.info.subtitle}</p>
         </div>
         <StatusBadge label="WHO · UNICEF · CDC · AAP" tone="teal" />
-      </div>
-
-      <div className="p-3.5 rounded-xl bg-[#E6F4F5] border border-[#B4DDE1] text-xs text-[#06636E] font-medium">
-        {data.integrity_note}
       </div>
 
       {/* Education Grid */}
@@ -112,7 +109,7 @@ export const InfoPage: React.FC = () => {
         <section className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <h3 className="text-lg font-bold text-[#142B45] flex items-center gap-2">
-              <Globe className="w-5 h-5 text-[#087F8C]" /> Seven-Region Global Research Explorer
+              <Globe className="w-5 h-5 text-[#087F8C]" /> {t.info.regionTitle}
             </h3>
             <div className="flex flex-wrap gap-1.5">
               {['All', ...data.regional_profiles.map((r) => r.region)].map((reg) => (
@@ -174,7 +171,7 @@ export const InfoPage: React.FC = () => {
       {/* Global Context & Statistics (No Invented Numbers) */}
       <section className="space-y-3">
         <h3 className="text-lg font-bold text-[#142B45] flex items-center gap-2">
-          <Globe className="w-5 h-5 text-[#087F8C]" /> Global Epidemiology & Public Health Context
+          <Globe className="w-5 h-5 text-[#087F8C]" /> {t.info.globalContext}
         </h3>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           {data.global_statistics.map((st) => (
@@ -199,7 +196,7 @@ export const InfoPage: React.FC = () => {
       {/* Authoritative Guidelines */}
       <section className="space-y-3">
         <h3 className="text-lg font-bold text-[#142B45] flex items-center gap-2">
-          <ShieldCheck className="w-5 h-5 text-[#087F8C]" /> Referenced Clinical & Public-Health Guidelines
+          <ShieldCheck className="w-5 h-5 text-[#087F8C]" /> {t.info.guidelinesTitle}
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {data.guidelines.map((g) => (

@@ -22,7 +22,6 @@ import {
 import type { Language, NavKey, NotificationItem, PatientProfile, UiMode, User } from '../types';
 import { I18N, LANGUAGE_LABELS } from '../lib/i18n';
 import { JauviLogo } from './JauviLogo';
-import { SafetyNoticeBanner } from './StateViews';
 
 interface AppShellProps {
   user: User;
@@ -133,10 +132,10 @@ export const AppShell: React.FC<AppShellProps> = ({
             <span className="truncate">{t.nav.settings}</span>
           </button>
           <div className="px-3.5 py-2 text-[11px] text-[#627D98] leading-snug">
-            Role: <strong className="text-[#142B45]">{user.role_display_name}</strong>
+            {t.common.role}: <strong className="text-[#142B45]">{user.role_display_name}</strong>
             {user.is_demo && (
               <span className="ml-1.5 px-1.5 py-0.5 rounded bg-[#FDF5DF] text-[#7A5904] border border-[#E9B949] font-bold">
-                DEMO
+                {t.common.demo}
               </span>
             )}
           </div>
@@ -284,7 +283,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               {notifOpen && (
                 <div className="absolute right-0 mt-2 w-80 max-w-[90vw] bg-white border border-[#DDE6EC] rounded-2xl shadow-xl overflow-hidden z-40">
                   <div className="px-4 py-3 border-b border-[#EDF2F6] flex items-center justify-between">
-                    <span className="font-bold text-sm text-[#142B45]">Notifications</span>
+                    <span className="font-bold text-sm text-[#142B45]">{t.common.notifications}</span>
                     {unreadCount > 0 && (
                       <button
                         type="button"
@@ -293,13 +292,13 @@ export const AppShell: React.FC<AppShellProps> = ({
                         }}
                         className="text-xs font-semibold text-[#087F8C] hover:underline"
                       >
-                        Mark all read
+                        {t.common.markAllRead}
                       </button>
                     )}
                   </div>
                   <div className="max-h-72 overflow-y-auto divide-y divide-[#F0F4F8]">
                     {notifications.length === 0 ? (
-                      <div className="p-5 text-center text-xs text-[#627D98]">No notifications yet.</div>
+                      <div className="p-5 text-center text-xs text-[#627D98]">{t.common.noNotifications}</div>
                     ) : (
                       notifications.slice(0, 8).map((n) => (
                         <div key={n.id} className={`px-4 py-3 text-xs ${n.is_read ? 'bg-white' : 'bg-[#F5FBFC]'}`}>
@@ -367,17 +366,16 @@ export const AppShell: React.FC<AppShellProps> = ({
           </div>
         </header>
 
-        {/* Main Workspace Body */}
+        {/* Main Workspace Body — calm, clean, no loud repeated top warning boxes */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1400px] w-full mx-auto space-y-6">
-          <SafetyNoticeBanner text={t.safetyBanner} compact />
           {children}
         </main>
 
-        <footer className="px-6 py-4 border-t border-[#DDE6EC] bg-white text-xs text-[#627D98] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <footer className="px-6 py-3.5 border-t border-[#DDE6EC] bg-white text-xs text-[#627D98] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <span>
-            <strong className="text-[#142B45]">JAUVI HEALTH</strong> · {t.tagline} · Provisional Brand (VISION OF CARE)
+            <strong className="text-[#142B45]">JAUVI HEALTH</strong> · {t.tagline}
           </span>
-          <span>Healthcare-support & research prototype — NOT a validated diagnostic medical device.</span>
+          <span>{t.safetyShort}</span>
         </footer>
       </div>
     </div>

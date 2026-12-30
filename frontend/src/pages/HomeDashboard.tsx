@@ -99,21 +99,21 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ user, language, on
     load();
   }, []);
 
-  if (loading) return <LoadingState message="Loading your JAUVI HEALTH workspace..." />;
-  if (error || !data) return <ErrorState message={error || 'No dashboard data available.'} onRetry={load} />;
+  if (loading) return <LoadingState message={t.common.loading} />;
+  if (error || !data) return <ErrorState message={error || t.common.noData} onRetry={load} />;
 
   return (
     <div className="space-y-6">
-      {/* Hero Greeting Card */}
+      {/* Calm Hero Card */}
       <section className="rounded-2xl bg-[#142B45] text-white p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-        <div className="max-w-2xl">
-          <div className="text-xs font-bold uppercase tracking-widest text-[#E9B949] mb-2">
-            JAUVI HEALTH · {t.tagline}
+        <div className="max-w-xl">
+          <div className="text-xs font-semibold tracking-wider text-[#E9B949] mb-2">
+            JAUVI HEALTH
           </div>
           <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-white">
-            {t.welcome}, {user.full_name}
+            {t.home.welcome}, {user.full_name}
           </h2>
-          <p className="text-[#CFE6EA] text-sm sm:text-base mt-2 leading-relaxed">{t.intro}</p>
+          <p className="text-[#CFE6EA] text-sm sm:text-base mt-2 leading-relaxed">{t.home.intro}</p>
         </div>
 
         <div className="flex flex-wrap gap-2.5 shrink-0">
@@ -122,21 +122,21 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ user, language, on
             onClick={() => onNavigate('assessment')}
             className="px-4 py-2.5 rounded-xl bg-[#087F8C] hover:bg-[#0991A0] text-white font-semibold text-sm flex items-center gap-2 transition"
           >
-            <Brain className="w-4 h-4" /> {t.startAssessment}
+            <Brain className="w-4 h-4" /> {t.home.startAssessment}
           </button>
           <button
             type="button"
             onClick={() => onNavigate('camera')}
             className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 font-semibold text-sm flex items-center gap-2 transition"
           >
-            <Camera className="w-4 h-4" /> {t.cameraShortcut}
+            <Camera className="w-4 h-4" /> {t.home.cameraShortcut}
           </button>
           <button
             type="button"
             onClick={() => onNavigate('reports')}
             className="px-4 py-2.5 rounded-xl bg-[#E9B949] hover:bg-[#F0C55E] text-[#142B45] font-semibold text-sm flex items-center gap-2 transition"
           >
-            <FileText className="w-4 h-4" /> {t.uploadShortcut}
+            <FileText className="w-4 h-4" /> {t.home.uploadShortcut}
           </button>
         </div>
       </section>
@@ -144,11 +144,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ user, language, on
       {/* Summary Counts */}
       <section className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
         {[
-          { label: 'Profiles', value: data.counts.patients, icon: Users, nav: 'patients' as NavKey },
-          { label: 'Lab Reports', value: data.counts.reports, icon: FileText, nav: 'reports' as NavKey },
-          { label: 'Camera Checks', value: data.counts.camera_checks, icon: Camera, nav: 'camera' as NavKey },
-          { label: 'Assessments', value: data.counts.assessments, icon: Brain, nav: 'assessment' as NavKey },
-          { label: 'Upcoming Visits', value: data.counts.upcoming_appointments, icon: Calendar, nav: 'monitoring' as NavKey },
+          { label: t.home.profiles, value: data.counts.patients, icon: Users, nav: 'patients' as NavKey },
+          { label: t.home.reports, value: data.counts.reports, icon: FileText, nav: 'reports' as NavKey },
+          { label: t.home.cameraChecks, value: data.counts.camera_checks, icon: Camera, nav: 'camera' as NavKey },
+          { label: t.home.assessments, value: data.counts.assessments, icon: Brain, nav: 'assessment' as NavKey },
+          { label: t.home.upcomingVisits, value: data.counts.upcoming_appointments, icon: Calendar, nav: 'monitoring' as NavKey },
         ].map((item) => (
           <button
             key={item.label}
@@ -166,18 +166,17 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ user, language, on
         ))}
       </section>
 
-      {/* Two-Column Organized Grid */}
+      {/* Three-Column Clean Grid */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        {/* Patient Profile Summaries */}
         <section className="jauvi-card p-5 space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="font-bold text-base text-[#142B45]">Patient & Family Profiles</h3>
+            <h3 className="font-bold text-base text-[#142B45]">{t.home.profiles}</h3>
             <button type="button" onClick={() => onNavigate('patients')} className="text-xs font-semibold text-[#087F8C] hover:underline">
-              Manage
+              {t.home.manage}
             </button>
           </div>
           {data.patient_summaries.length === 0 ? (
-            <p className="text-sm text-[#52677C]">No profiles created yet. Start in My Health to add an adult, child, or newborn profile.</p>
+            <p className="text-sm text-[#52677C]">{t.home.noProfiles}</p>
           ) : (
             <div className="space-y-2.5">
               {data.patient_summaries.map((p) => (
@@ -195,29 +194,28 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ user, language, on
                     <div className="text-xs text-[#52677C] mt-0.5 capitalize">
                       {p.patient_group}
                       {p.patient_group === 'newborn' && p.age_hours !== null
-                        ? ` · ${p.age_hours} hours old`
+                        ? ` · ${p.age_hours} h`
                         : p.age_years !== null
-                        ? ` · ${p.age_years} yrs`
+                        ? ` · ${p.age_years} y`
                         : ''}
                     </div>
                   </div>
-                  <StatusBadge label={p.is_demo ? 'DEMO' : p.patient_group.toUpperCase()} tone={p.is_demo ? 'gold' : 'teal'} />
+                  <StatusBadge label={p.is_demo ? t.common.demo : p.patient_group.toUpperCase()} tone={p.is_demo ? 'gold' : 'teal'} />
                 </button>
               ))}
             </div>
           )}
         </section>
 
-        {/* Recent Assessments */}
         <section className="jauvi-card p-5 space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="font-bold text-base text-[#142B45]">Recent Assessments</h3>
+            <h3 className="font-bold text-base text-[#142B45]">{t.home.recentAssessments}</h3>
             <button type="button" onClick={() => onNavigate('assessment')} className="text-xs font-semibold text-[#087F8C] hover:underline">
-              Open
+              {t.home.open}
             </button>
           </div>
           {data.recent_assessments.length === 0 ? (
-            <p className="text-sm text-[#52677C]">No assessments run yet. Select a profile and run an age-specific assessment.</p>
+            <p className="text-sm text-[#52677C]">{t.home.noAssessments}</p>
           ) : (
             <div className="space-y-2.5">
               {data.recent_assessments.map((a) => (
@@ -227,8 +225,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ user, language, on
                     <StatusBadge label={a.support_tier.replace(/_/g, ' ').toUpperCase()} tone={tierTone(a.support_tier)} />
                   </div>
                   <div className="text-xs text-[#52677C] flex flex-wrap gap-x-3 gap-y-1">
-                    <span>Reliability: <strong>{a.reliability_score}/100</strong></span>
-                    <span>Uncertainty: <strong className="capitalize">{a.uncertainty_level}</strong></span>
+                    <span>{t.home.reliability}: <strong>{a.reliability_score}/100</strong></span>
+                    <span>{t.home.uncertainty}: <strong className="capitalize">{a.uncertainty_level}</strong></span>
                   </div>
                 </div>
               ))}
@@ -236,18 +234,17 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ user, language, on
           )}
         </section>
 
-        {/* Notifications & Upcoming Appointments */}
         <section className="jauvi-card p-5 space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="font-bold text-base text-[#142B45] flex items-center gap-2">
-              <Bell className="w-4 h-4 text-[#087F8C]" /> Reminders & Visits
+              <Bell className="w-4 h-4 text-[#087F8C]" /> {t.home.remindersVisits}
             </h3>
             {data.unread_notifications > 0 && (
-              <StatusBadge label={`${data.unread_notifications} unread`} tone="gold" />
+              <StatusBadge label={`${data.unread_notifications}`} tone="gold" />
             )}
           </div>
           {data.upcoming_appointments.length === 0 ? (
-            <p className="text-sm text-[#52677C]">No upcoming appointments scheduled.</p>
+            <p className="text-sm text-[#52677C]">{t.home.noVisits}</p>
           ) : (
             <div className="space-y-2.5">
               {data.upcoming_appointments.map((ap) => (
@@ -263,10 +260,10 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ user, language, on
           )}
           <div className="pt-2 border-t border-[#EDF2F6] flex items-center justify-between text-xs">
             <button type="button" onClick={() => onNavigate('monitoring')} className="font-semibold text-[#087F8C] hover:underline flex items-center gap-1">
-              <Activity className="w-3.5 h-3.5" /> Open Monitoring
+              <Activity className="w-3.5 h-3.5" /> {t.home.openMonitoring}
             </button>
             <button type="button" onClick={() => onNavigate('info')} className="font-semibold text-[#142B45] hover:underline flex items-center gap-1">
-              <BookOpen className="w-3.5 h-3.5" /> Jaundice Guide
+              <BookOpen className="w-3.5 h-3.5" /> {t.home.jaundiceGuide}
             </button>
           </div>
         </section>
