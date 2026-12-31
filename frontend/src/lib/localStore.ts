@@ -616,7 +616,19 @@ export async function handleLocalApi<T>(path: string, options: RequestInit = {})
     } as T;
   }
   if (path === '/api/monitoring/records' && method === 'POST') {
-    s.monitoring.unshift({ id: s.nextId++, ...body, acknowledged_by_clinician: false, clinician_note: '', recorded_at: nowIso() });
+    const pid = Number(body.patient_id);
+    const p = s.patients.find((x) => x.id === pid);
+    const rank: Record<string, number> = { info: 0, mild: 1, moderate: 2, urgent: 3 };
+    let sev = typeof body.severity === 'string' && body.severity in rank ? body.severity : 'info';
+    if (body.record_type === 'bilirubin' && body.numeric_value != null) {
+      const val = Number(body.numeric_value);
+      const auto =
+        p?.patient_group === 'newborn'
+          ? val > 15 ? 'urgent' : val > 12 ? 'moderate' : val > 8 ? 'mild' : 'info'
+          : val > 5 ? 'urgent' : val > 2.5 ? 'moderate' : val > 1.2 ? 'mild' : 'info';
+      if (rank[auto] > rank[sev]) sev = auto;
+    }
+    s.monitoring.unshift({ id: s.nextId++, ...body, severity: sev, acknowledged_by_clinician: false, clinician_note: '', recorded_at: nowIso() });
     saveState(s);
     return { message: 'Saved.' } as T;
   }

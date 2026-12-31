@@ -70,11 +70,28 @@ export const MonitoringPage: React.FC<MonitoringPageProps> = ({ language, user, 
   const [error, setError] = useState<string | null>(null);
 
   // New monitoring log form
-  const [recType, setRecType] = useState('symptom');
+  const [recType, setRecType] = useState('bilirubin');
   const [recTitle, setRecTitle] = useState('');
-  const [recSeverity, setRecSeverity] = useState('mild');
+  const [recSeverity, setRecSeverity] = useState('info');
   const [recVal, setRecVal] = useState('');
   const [recDetails, setRecDetails] = useState('');
+
+  const suggestBilirubinSeverity = (valStr: string, group?: string): { level: string; hint: string } | null => {
+    const num = Number(valStr);
+    if (!valStr || Number.isNaN(num) || num < 0) return null;
+    if (group === 'newborn') {
+      if (num > 15) return { level: 'urgent', hint: 'High for newborn — urgent pediatric review (check AAP 2022 curve).' };
+      if (num > 12) return { level: 'moderate', hint: 'Elevated — prompt pediatric review (check age in hours).' };
+      if (num > 8) return { level: 'mild', hint: 'Check against exact age in hours on the AAP 2022 curve.' };
+      return { level: 'info', hint: 'Always confirm against exact age in hours & gestational age.' };
+    }
+    if (num > 5) return { level: 'urgent', hint: 'Markedly above typical adult range (0.1–1.2 mg/dL) — see a doctor promptly.' };
+    if (num > 2.5) return { level: 'moderate', hint: 'Elevated above typical adult range (0.1–1.2 mg/dL) — plan clinic review.' };
+    if (num > 1.2) return { level: 'mild', hint: 'Mildly above typical adult range (0.1–1.2 mg/dL).' };
+    return { level: 'info', hint: 'Within typical adult reference range (0.1–1.2 mg/dL).' };
+  };
+
+  const severityHint = recType === 'bilirubin' ? suggestBilirubinSeverity(recVal, patient?.patient_group) : null;
 
   // New appointment form
   const [apptTitle, setApptTitle] = useState('');
@@ -116,7 +133,7 @@ export const MonitoringPage: React.FC<MonitoringPageProps> = ({ language, user, 
       }),
     });
     setLogOpen(false);
-    setRecTitle(''); setRecVal(''); setRecDetails('');
+    setRecTitle(''); setRecVal(''); setRecDetails(''); setRecSeverity('info');
     await load(patient.id);
   };
 
@@ -295,9 +312,20 @@ export const MonitoringPage: React.FC<MonitoringPageProps> = ({ language, user, 
         <form onSubmit={handleAddRecord} className="space-y-3.5">
           <div>
             <label className="block text-xs font-semibold text-[#142B45] mb-1">Entry Type</label>
-            <select className="jauvi-input" value={recType} onChange={(e) => setRecType(e.target.value)}>
-              <option value="symptom">Symptom</option>
+            <select
+              className="jauvi-input"
+              value={recType}
+              onChange={(e) => {
+                const nextType = e.target.value;
+                setRecType(nextType);
+                if (nextType === 'bilirubin') {
+                  const s = suggestBilirubinSeverity(recVal, patient?.patient_group);
+                  if (s) setRecSeverity(s.level);
+                }
+              }}
+            >
               <option value="bilirubin">Bilirubin Reading (mg/dL)</option>
+              <option value="symptom">Symptom</option>
               <option value="observation">Visual Observation Note</option>
               <option value="feeding">Feeding Note (Newborn)</option>
             </select>
@@ -308,7 +336,28 @@ export const MonitoringPage: React.FC<MonitoringPageProps> = ({ language, user, 
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-[#142B45] mb-1">Severity</label>
+              <label className="block text-xs font-semibold text-[#142B45] mb-1">
+                {recType === 'bilirubin' ? 'Bilirubin Value (mg/dL)' : 'Numeric Value (optional)'}
+              </label>
+              <input
+                type="number"
+                step="0.1"
+                min="0"
+                className="jauvi-input"
+                value={recVal}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setRecVal(v);
+                  if (recType === 'bilirubin') {
+                    const s = suggestBilirubinSeverity(v, patient?.patient_group);
+                    if (s) setRecSeverity(s.level);
+                  }
+                }}
+                placeholder="mg/dL"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#142B45] mb-1">Severity {recType === 'bilirubin' ? '(Auto-updated)' : ''}</label>
               <select className="jauvi-input" value={recSeverity} onChange={(e) => setRecSeverity(e.target.value)}>
                 <option value="info">Info</option>
                 <option value="mild">Mild</option>
@@ -316,11 +365,18 @@ export const MonitoringPage: React.FC<MonitoringPageProps> = ({ language, user, 
                 <option value="urgent">Urgent</option>
               </select>
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-[#142B45] mb-1">Numeric Value (optional)</label>
-              <input type="number" step="0.1" min="0" className="jauvi-input" value={recVal} onChange={(e) => setRecVal(e.target.value)} placeholder="mg/dL" />
-            </div>
           </div>
+          {severityHint && (
+            <p className={`text-[11px] rounded-lg px-3 py-2 border font-medium ${
+              severityHint.level === 'urgent'
+                ? 'bg-red-50 border-red-200 text-red-800'
+                : severityHint.level === 'moderate'
+                ? 'bg-[#FDF5DF] border-[#E9B949] text-[#5C4A00]'
+                : 'bg-[#E6F4F5] border-[#B4DDE1] text-[#06636E]'
+            }`}>
+              {severityHint.hint}
+            </p>
+          )}
           <div>
             <label className="block text-xs font-semibold text-[#142B45] mb-1">Notes</label>
             <textarea rows={2} className="jauvi-input" value={recDetails} onChange={(e) => setRecDetails(e.target.value)} />

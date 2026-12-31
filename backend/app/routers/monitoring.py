@@ -115,15 +115,41 @@ def get_patient_monitoring(patient_id: int, user: User = Depends(get_current_use
     }
 
 
+_SEV_RANK = {"info": 0, "mild": 1, "moderate": 2, "urgent": 3}
+
+
+def _auto_bilirubin_severity(value: float, patient_group: str) -> str:
+    if patient_group == "newborn":
+        if value > 15.0:
+            return "urgent"
+        if value > 12.0:
+            return "moderate"
+        if value > 8.0:
+            return "mild"
+        return "info"
+    if value > 5.0:
+        return "urgent"
+    if value > 2.5:
+        return "moderate"
+    if value > 1.2:
+        return "mild"
+    return "info"
+
+
 @router.post("/records", status_code=status.HTTP_201_CREATED)
 def add_monitoring_record(payload: MonitoringRecordRequest, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     patient = get_authorized_patient(db, user, payload.patient_id)
+    chosen_severity = payload.severity if payload.severity in _SEV_RANK else "info"
+    if payload.record_type == "bilirubin" and payload.numeric_value is not None:
+        suggested = _auto_bilirubin_severity(float(payload.numeric_value), patient.patient_group)
+        if _SEV_RANK[suggested] > _SEV_RANK[chosen_severity]:
+            chosen_severity = suggested
     rec = MonitoringRecord(
         patient_id=patient.id,
         recorded_by_id=user.id,
         record_type=payload.record_type,
         title=payload.title.strip(),
-        severity=payload.severity if payload.severity in {"info", "mild", "moderate", "urgent"} else "info",
+        severity=chosen_severity,
         numeric_value=payload.numeric_value,
         unit=payload.unit.strip()[:30],
         details=payload.details.strip(),
