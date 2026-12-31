@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowRight, CheckCircle2, Eye, Globe, KeyRound, Lock, Mail, ShieldCheck } from 'lucide-react';
 import { JauviLogo } from '../components/JauviLogo';
-import { apiFetch, setToken } from '../lib/api';
+import { apiFetch, IS_STATIC_OFFLINE, setToken } from '../lib/api';
 import { I18N, LANGUAGE_LABELS } from '../lib/i18n';
 import type { Language, User } from '../types';
 
@@ -23,7 +23,7 @@ type AuthTab = 'email' | 'password' | 'register' | 'reset';
 
 export const AuthPage: React.FC<AuthPageProps> = ({ language, onChangeLanguage, onAuthenticated }) => {
   const t = I18N[language];
-  const isLocalDemo = import.meta.env.DEV;
+  const isLocalDemo = import.meta.env.DEV || IS_STATIC_OFFLINE;
   const [tab, setTab] = useState<AuthTab>('email');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

@@ -166,6 +166,7 @@ export default function App() {
         <HomeDashboard
           user={user}
           language={language}
+          activePatient={selectedPatient}
           onNavigate={setActiveNav}
           onSelectPatient={setSelectedPatientId}
         />

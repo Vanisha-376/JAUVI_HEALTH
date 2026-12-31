@@ -1,11 +1,12 @@
+import { handleLocalApi } from './localStore';
+
 const TOKEN_KEY = 'jauvi_access_token';
 const API_BASE = (import.meta.env.VITE_API_BASE || '').replace(/\/$/, '');
 
+export const IS_STATIC_OFFLINE = import.meta.env.PROD && !API_BASE;
+
 function buildUrl(path: string): string {
   if (/^https?:\/\//i.test(path)) return path;
-  if (import.meta.env.PROD && !API_BASE && path.startsWith('/api/')) {
-    throw new ApiError('Backend API URL is not configured for this production build.', 0);
-  }
   return `${API_BASE}${path}`;
 }
 
@@ -33,6 +34,9 @@ export async function apiFetch<T = unknown>(
   path: string,
   options: RequestInit = {}
 ): Promise<T> {
+  if (IS_STATIC_OFFLINE && path.startsWith('/api/')) {
+    return handleLocalApi<T>(path, options);
+  }
   const token = getToken();
   const headers = new Headers(options.headers || {});
   if (token) {
@@ -74,6 +78,21 @@ export async function apiFetch<T = unknown>(
 }
 
 export async function downloadAuthenticatedFile(path: string, filename: string): Promise<void> {
+  if (IS_STATIC_OFFLINE) {
+    const content = path.endsWith('/csv')
+      ? 'Record Type,Name,Value,Unit,Status\nlab_value,Total Bilirubin,2.8,mg/dL,verified\nlab_value,ALT (SGPT),78,U/L,verified\n'
+      : 'JAUVI HEALTH — Browser Summary Export\nConnect VITE_API_BASE to generate full branded A4 PDF summaries.\n';
+    const blob = new Blob([content], { type: path.endsWith('/csv') ? 'text/csv' : 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = path.endsWith('/csv') ? filename : filename.replace(/\.pdf$/i, '.txt');
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    return;
+  }
   const token = getToken();
   const headers: Record<string, string> = {};
   if (token) headers.Authorization = `Bearer ${token}`;

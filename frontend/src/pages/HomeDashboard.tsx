@@ -12,8 +12,9 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import { I18N } from '../lib/i18n';
-import type { Language, NavKey, User } from '../types';
+import type { Language, NavKey, PatientProfile, User } from '../types';
 import { ErrorState, LoadingState, StatusBadge } from '../components/StateViews';
+import { DailyHomeCheck } from '../components/DailyHomeCheck';
 
 interface DashboardSummary {
   counts: {
@@ -65,6 +66,7 @@ interface DashboardSummary {
 interface HomeDashboardProps {
   user: User;
   language: Language;
+  activePatient: PatientProfile | null;
   onNavigate: (nav: NavKey) => void;
   onSelectPatient: (id: number) => void;
 }
@@ -76,7 +78,7 @@ const tierTone = (tier: string): 'green' | 'gold' | 'red' | 'grey' | 'teal' => {
   return 'grey';
 };
 
-export const HomeDashboard: React.FC<HomeDashboardProps> = ({ user, language, onNavigate, onSelectPatient }) => {
+export const HomeDashboard: React.FC<HomeDashboardProps> = ({ user: _user, language, activePatient, onNavigate, onSelectPatient }) => {
   const [data, setData] = useState<DashboardSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -104,42 +106,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ user, language, on
 
   return (
     <div className="space-y-6">
-      {/* Calm Hero Card */}
-      <section className="rounded-2xl bg-[#142B45] text-white p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-        <div className="max-w-xl">
-          <div className="text-xs font-semibold tracking-wider text-[#E9B949] mb-2">
-            JAUVI HEALTH
-          </div>
-          <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-white">
-            {t.home.welcome}, {user.full_name}
-          </h2>
-          <p className="text-[#CFE6EA] text-sm sm:text-base mt-2 leading-relaxed">{t.home.intro}</p>
-        </div>
-
-        <div className="flex flex-wrap gap-2.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => onNavigate('assessment')}
-            className="px-4 py-2.5 rounded-xl bg-[#087F8C] hover:bg-[#0991A0] text-white font-semibold text-sm flex items-center gap-2 transition"
-          >
-            <Brain className="w-4 h-4" /> {t.home.startAssessment}
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('camera')}
-            className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 font-semibold text-sm flex items-center gap-2 transition"
-          >
-            <Camera className="w-4 h-4" /> {t.home.cameraShortcut}
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigate('reports')}
-            className="px-4 py-2.5 rounded-xl bg-[#E9B949] hover:bg-[#F0C55E] text-[#142B45] font-semibold text-sm flex items-center gap-2 transition"
-          >
-            <FileText className="w-4 h-4" /> {t.home.uploadShortcut}
-          </button>
-        </div>
-      </section>
+      {/* Everyday Flagship Innovation: White-Paper Light Test + 4 Simple Clues */}
+      <DailyHomeCheck language={language} patient={activePatient} onSaved={load} />
 
       {/* Clean 3-Step Care Journey Strip */}
       <section className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
