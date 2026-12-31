@@ -14,6 +14,7 @@ import {
 import { FlaskConical, Database, AlertTriangle } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import { I18N } from '../lib/i18n';
+import { PILLAR_I18N, UI_LABELS_I18N } from '../lib/contentI18n';
 import type { Language } from '../types';
 import { ErrorState, LoadingState, StatusBadge } from '../components/StateViews';
 import { ReliabilitySimulator } from '../components/ReliabilitySimulator';
@@ -77,6 +78,7 @@ interface ResearchResponse {
 
 export const ResearchPage: React.FC<{ language: Language }> = ({ language }) => {
   const t = I18N[language];
+  const lbl = UI_LABELS_I18N[language];
   const [data, setData] = useState<ResearchResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -111,7 +113,7 @@ export const ResearchPage: React.FC<{ language: Language }> = ({ language }) => 
           </h2>
           <p className="text-sm text-[#52677C] mt-0.5">{t.research.subtitle}</p>
         </div>
-        <StatusBadge label="SYNTHETIC BENCHMARK" tone="gold" />
+        <StatusBadge label={lbl.syntheticTag} tone="gold" />
       </div>
 
       {/* Interactive Uncertainty-Awareness Simulator */}
@@ -119,18 +121,21 @@ export const ResearchPage: React.FC<{ language: Language }> = ({ language }) => 
 
       {/* 8 Research Pillars */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5">
-        {data.pillars.map((p) => (
-          <div key={p.code} className="jauvi-card p-4 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="w-7 h-7 rounded-lg bg-[#087F8C] text-white text-xs font-bold flex items-center justify-center">{p.code}</span>
-              <span className="text-[10px] font-bold uppercase text-[#087F8C]">Pillar</span>
+        {data.pillars.map((p) => {
+          const lp = PILLAR_I18N[language][p.code];
+          return (
+            <div key={p.code} className="jauvi-card p-4 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="w-7 h-7 rounded-lg bg-[#087F8C] text-white text-xs font-bold flex items-center justify-center">{p.code}</span>
+                <span className="text-[10px] font-bold uppercase text-[#087F8C]">{lbl.pillar}</span>
+              </div>
+              <h3 className="font-bold text-sm text-[#142B45]">{lp?.title ?? p.title}</h3>
+              <p className="text-[11px] text-[#52677C]"><strong>{lbl.existing}:</strong> {lp?.existing ?? p.existing}</p>
+              <p className="text-[11px] text-[#142B45]"><strong>{lbl.contribution}:</strong> {lp?.proposed ?? p.proposed}</p>
+              <div className="text-[10px] font-semibold text-[#06636E] pt-1 border-t border-[#EDF2F6]">{lp?.status ?? p.status}</div>
             </div>
-            <h3 className="font-bold text-sm text-[#142B45]">{p.title}</h3>
-            <p className="text-[11px] text-[#52677C]"><strong>Existing:</strong> {p.existing}</p>
-            <p className="text-[11px] text-[#142B45]"><strong>Contribution:</strong> {p.proposed}</p>
-            <div className="text-[10px] font-semibold text-[#06636E] pt-1 border-t border-[#EDF2F6]">{p.status}</div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {ev && (

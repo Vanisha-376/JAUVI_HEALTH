@@ -12,6 +12,7 @@ import {
 import { Brain, Baby, Play, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import { I18N } from '../lib/i18n';
+import { trTier } from '../lib/contentI18n';
 import type { Assessment, Language, PatientProfile, UiMode, User } from '../types';
 import { ReliabilityScorecard } from '../components/ReliabilityScorecard';
 import { NeonatalNomogramChart } from '../components/NeonatalNomogramChart';
@@ -189,7 +190,7 @@ export const AssessmentPage: React.FC<AssessmentPageProps> = ({ language, user, 
               <div>
                 <div className="text-xs font-semibold text-[#52677C]">{current.model_name}</div>
                 <h3 className="text-xl font-extrabold text-[#142B45] mt-1">
-                  {tierInfo(current.support_tier).label}
+                  {trTier(current.support_tier, language)}
                 </h3>
               </div>
               <div className="flex flex-wrap gap-2">

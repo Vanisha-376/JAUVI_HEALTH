@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Plus, Baby, User, Smile, Trash2, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import { I18N } from '../lib/i18n';
+import { trGroup } from '../lib/contentI18n';
 import type { Language, NavKey, PatientGroup, PatientProfile } from '../types';
 import { Modal } from '../components/Modal';
 import { EmptyState, StatusBadge } from '../components/StateViews';
@@ -210,7 +211,7 @@ export const PatientsPage: React.FC<PatientsPageProps> = ({
                     </div>
                     <div>
                       <h3 className="font-bold text-[#142B45] text-sm">{p.display_name}</h3>
-                      <div className="text-xs text-[#52677C] capitalize">{p.patient_group} workflow</div>
+                      <div className="text-xs text-[#52677C]">{trGroup(p.patient_group, language)}</div>
                     </div>
                   </div>
                   <StatusBadge label={`${Math.round(p.completeness * 100)}% ${t.patients.complete}`} tone="teal" />

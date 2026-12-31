@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import { I18N } from '../lib/i18n';
+import { trGroup, trTier } from '../lib/contentI18n';
 import type { Language, NavKey, PatientProfile, User } from '../types';
 import { ErrorState, LoadingState, StatusBadge } from '../components/StateViews';
 import { DailyHomeCheck } from '../components/DailyHomeCheck';
@@ -183,8 +184,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ user: _user, langu
                 >
                   <div className="min-w-0">
                     <div className="text-sm font-semibold text-[#142B45] truncate">{p.display_name}</div>
-                    <div className="text-xs text-[#52677C] mt-0.5 capitalize">
-                      {p.patient_group}
+                    <div className="text-xs text-[#52677C] mt-0.5">
+                      {trGroup(p.patient_group, language)}
                       {p.patient_group === 'newborn' && p.age_hours !== null
                         ? ` · ${p.age_hours} h`
                         : p.age_years !== null
@@ -192,7 +193,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ user: _user, langu
                         : ''}
                     </div>
                   </div>
-                  <StatusBadge label={p.patient_group.toUpperCase()} tone={p.patient_group === 'newborn' ? 'gold' : 'teal'} />
+                  <StatusBadge label={trGroup(p.patient_group, language)} tone={p.patient_group === 'newborn' ? 'gold' : 'teal'} />
                 </button>
               ))}
             </div>
@@ -214,7 +215,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({ user: _user, langu
                 <div key={a.id} className="p-3 rounded-xl bg-[#F5F8FA] border border-[#E5EDF2] space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-semibold text-[#142B45] truncate">{a.patient_name}</span>
-                    <StatusBadge label={a.support_tier.replace(/_/g, ' ').toUpperCase()} tone={tierTone(a.support_tier)} />
+                    <StatusBadge label={trTier(a.support_tier, language)} tone={tierTone(a.support_tier)} />
                   </div>
                   <div className="text-xs text-[#52677C] flex flex-wrap gap-x-3 gap-y-1">
                     <span>{t.home.reliability}: <strong>{a.reliability_score}/100</strong></span>

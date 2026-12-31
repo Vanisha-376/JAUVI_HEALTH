@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import type { Language, NavKey, NotificationItem, PatientProfile, UiMode, User } from '../types';
 import { I18N, LANGUAGE_LABELS } from '../lib/i18n';
+import { trGroup, trRole } from '../lib/contentI18n';
 import { JauviLogo } from './JauviLogo';
 
 interface AppShellProps {
@@ -132,7 +133,7 @@ export const AppShell: React.FC<AppShellProps> = ({
             <span className="truncate">{t.nav.settings}</span>
           </button>
           <div className="px-3.5 py-2 text-[11px] text-[#627D98] leading-snug">
-            {t.common.role}: <strong className="text-[#142B45]">{user.role_display_name}</strong>
+            {t.common.role}: <strong className="text-[#142B45]">{trRole(user.role, user.role_display_name, language)}</strong>
           </div>
         </div>
       </aside>
@@ -214,7 +215,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               >
                 {patients.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.display_name} ({p.patient_group})
+                    {p.display_name} ({trGroup(p.patient_group, language)})
                   </option>
                 ))}
               </select>
