@@ -109,6 +109,8 @@ export interface CameraAnalysisResult {
   quality_score: number;
   roi_detection_method: string;
   roi_confidence: number;
+  body_part_detected?: boolean;
+  body_part_reason?: string;
   visual_observation_summary: string;
   issues: string[];
   recommendations: string[];

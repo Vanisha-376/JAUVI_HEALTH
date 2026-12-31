@@ -4,6 +4,7 @@
  * When VITE_API_BASE is set (or in local dev), all calls go to FastAPI.
  */
 import evaluationReport from '../data/evaluation_report.json';
+import { analyzeImageBlob } from './imageQuality';
 import type { Language, PatientProfile, User } from '../types';
 
 const STORE_KEY = 'jauvi_offline_state_v1';
@@ -466,27 +467,43 @@ export async function handleLocalApi<T>(path: string, options: RequestInit = {})
     const pid = Number(options.body.get('patient_id'));
     const region = String(options.body.get('region') || 'sclera');
     const lighting = String(options.body.get('lighting_note') || 'Natural daylight');
-    const obs = {
-      id: s.nextId++,
+    const file = options.body.get('file');
+    if (!(file instanceof Blob) || file.size === 0) {
+      throw new Error('No image received. Please capture or upload a photo first.');
+    }
+    const result = await analyzeImageBlob(file, region, lighting);
+    const patient = s.patients.find((p) => p.id === pid);
+    const newbornWarning =
+      patient?.patient_group === 'newborn'
+        ? 'CRITICAL NEWBORN REMINDER: Camera observations MUST NEVER be used to rule out neonatal jaundice or delay bilirubin (TcB/TSB) measurement and pediatric evaluation.'
+        : null;
+    const obsId = s.nextId++;
+    const createdAt = nowIso();
+    // Save lightweight metadata in localStorage (skip giant base64 strings to avoid quota exhaustion)
+    s.observations.unshift({
+      id: obsId,
       patient_id: pid,
-      region,
-      device_label: 'Browser Canvas Check',
-      lighting_note: lighting,
-      quality_status: 'pass' as const,
-      quality_score: 82,
-      metrics: { resolution_width: 640, resolution_height: 480, blur_laplacian_var: 120, brightness_mean: 145, overexposed_fraction: 0.01, warm_ambient_cast_index: 0.03, cielab_b_star_white_balanced: 11.2 },
-      issues: [],
-      recommendations: ['Saved locally. For full OpenCV Haar-ROI overlay, connect the FastAPI backend.'],
-      annotated_preview_data_url: '',
-      roi_preview_data_url: '',
-      visual_observation_summary: 'Observation logged locally on this device. Camera output cannot confirm or rule out jaundice.',
-      disclaimer: 'Non-diagnostic visual observation.',
-      newborn_warning: null,
-      created_at: nowIso(),
-    };
-    s.observations.unshift(obs);
+      region: result.region,
+      device_label: 'Browser On-Device Check',
+      lighting_note: result.lighting_note,
+      quality_status: result.quality_status,
+      quality_score: result.quality_score,
+      body_part_detected: result.body_part_detected,
+      metrics: result.metrics,
+      issues: result.issues,
+      recommendations: result.recommendations,
+      is_demo: false,
+      created_at: createdAt,
+    });
     saveState(s);
-    return { observation_id: obs.id, patient_group: 'adult', roi_detection_method: 'browser_local', roi_confidence: 0.6, ...obs } as T;
+    return {
+      observation_id: obsId,
+      patient_id: pid,
+      patient_group: patient?.patient_group || 'adult',
+      newborn_warning: newbornWarning,
+      created_at: createdAt,
+      ...result,
+    } as T;
   }
 
   // Reports

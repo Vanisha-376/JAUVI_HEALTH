@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Camera,
   CheckCircle2,
@@ -248,6 +248,7 @@ export const DailyHomeCheck: React.FC<DailyHomeCheckProps> = ({ language, patien
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   const [camOn, setCamOn] = useState(false);
+  const [camReady, setCamReady] = useState(false);
   const [camErr, setCamErr] = useState<string | null>(null);
   const [light, setLight] = useState<LightVerdict | null>(null);
 
@@ -261,23 +262,65 @@ export const DailyHomeCheck: React.FC<DailyHomeCheckProps> = ({ language, patien
   const stopCam = () => {
     streamRef.current?.getTracks().forEach((tr) => tr.stop());
     streamRef.current = null;
+    if (videoRef.current) videoRef.current.srcObject = null;
+    setCamReady(false);
     setCamOn(false);
   };
 
+  useEffect(() => {
+    return () => {
+      streamRef.current?.getTracks().forEach((tr) => tr.stop());
+      streamRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const v = videoRef.current;
+    const s = streamRef.current;
+    if (!camOn || !v || !s) return;
+    let cancelled = false;
+    const markReady = () => {
+      if (!cancelled && v.videoWidth > 0 && v.videoHeight > 0) setCamReady(true);
+    };
+    if (v.srcObject !== s) v.srcObject = s;
+    v.onloadedmetadata = () => {
+      v.play().then(markReady).catch(() => {});
+    };
+    v.oncanplay = markReady;
+    v.play().then(markReady).catch(() => {});
+    const id = window.setInterval(markReady, 250);
+    return () => {
+      cancelled = true;
+      window.clearInterval(id);
+      v.onloadedmetadata = null;
+      v.oncanplay = null;
+    };
+  }, [camOn]);
+
   const startCam = async () => {
     setCamErr(null);
+    setCamReady(false);
     if (!navigator.mediaDevices?.getUserMedia) {
       setCamErr('Use the photo picker button if live camera is unavailable.');
       return;
     }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+      } catch (err) {
+        if (err instanceof DOMException && (err.name === 'OverconstrainedError' || err.name === 'NotFoundError')) {
+          stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        } else {
+          throw err;
+        }
+      }
       streamRef.current = stream;
-      setCamOn(true);
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
-        await videoRef.current.play();
+        videoRef.current.play().catch(() => {});
       }
+      setCamOn(true);
     } catch {
       setCamErr('Camera permission blocked — you can upload any photo instead.');
     }
@@ -287,8 +330,12 @@ export const DailyHomeCheck: React.FC<DailyHomeCheckProps> = ({ language, patien
     const v = videoRef.current;
     const cv = canvasRef.current;
     if (!v || !cv) return;
-    cv.width = v.videoWidth || 320;
-    cv.height = v.videoHeight || 240;
+    if (!v.videoWidth || !v.videoHeight) {
+      setCamErr('Camera is still loading — wait a moment until you see the live image.');
+      return;
+    }
+    cv.width = v.videoWidth;
+    cv.height = v.videoHeight;
     const ctx = cv.getContext('2d');
     if (!ctx) return;
     ctx.drawImage(v, 0, 0, cv.width, cv.height);
@@ -397,8 +444,8 @@ export const DailyHomeCheck: React.FC<DailyHomeCheckProps> = ({ language, patien
               </>
             )}
             {camOn && (
-              <button type="button" onClick={snapLight} className="jauvi-btn-primary px-4 py-2 text-xs sm:text-sm">
-                {t.takeSnapBtn}
+              <button type="button" onClick={snapLight} disabled={!camReady} className="jauvi-btn-primary px-4 py-2 text-xs sm:text-sm disabled:opacity-60">
+                {camReady ? t.takeSnapBtn : 'Loading...'}
               </button>
             )}
             {light && (
@@ -413,16 +460,14 @@ export const DailyHomeCheck: React.FC<DailyHomeCheckProps> = ({ language, patien
         <canvas ref={canvasRef} className="hidden" />
         {camErr && <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">{camErr}</p>}
 
-        {camOn && (
-          <div className="relative rounded-xl overflow-hidden bg-[#142B45] max-h-64 flex items-center justify-center">
-            <video ref={videoRef} playsInline muted className="w-full max-h-64 object-cover" />
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <div className="w-40 h-28 border-2 border-dashed border-white rounded-xl bg-white/10 flex items-center justify-center text-white text-xs font-semibold">
-                White Paper
-              </div>
+        <div className={`relative rounded-xl overflow-hidden bg-[#142B45] max-h-64 flex items-center justify-center ${camOn ? 'block' : 'hidden'}`}>
+          <video ref={videoRef} autoPlay playsInline muted className="w-full max-h-64 object-cover" />
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <div className="w-40 h-28 border-2 border-dashed border-white rounded-xl bg-white/10 flex items-center justify-center text-white text-xs font-semibold">
+              White Paper
             </div>
           </div>
-        )}
+        </div>
 
         {light && (
           <div className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 rounded-xl bg-[#F5F8FA] border border-[#DDE6EC]">

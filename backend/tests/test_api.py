@@ -58,6 +58,39 @@ def _make_test_image(brightness: int = 145, blur: bool = False, warm_cast: bool 
     return buf.tobytes()
 
 
+def _make_non_human_laptop_image() -> bytes:
+    """Create a synthetic laptop-like gray/blue scene that must be rejected."""
+    img = np.full((480, 640, 3), (195, 198, 200), dtype=np.uint8)  # neutral desk/bed
+    cv2.rectangle(img, (110, 80), (470, 300), (65, 58, 52), -1)  # dark laptop lid/screen
+    cv2.rectangle(img, (130, 100), (450, 280), (110, 95, 82), -1)  # glossy blue-gray display
+    cv2.rectangle(img, (110, 305), (490, 410), (130, 130, 132), -1)  # keyboard deck
+    for kx in range(130, 470, 24):
+        for ky in range(320, 395, 22):
+            cv2.rectangle(img, (kx, ky), (kx + 18, ky + 15), (40, 40, 44), -1)
+    ok, buf = cv2.imencode(".png", img)
+    assert ok
+    return buf.tobytes()
+
+
+def _make_skin_patch_image() -> bytes:
+    """Create a realistic textured forearm-like skin image (BGR warm peach-tan tone)."""
+    rng = np.random.default_rng(42)
+    # Soft neutral background around a forearm patch for realistic contrast
+    img = np.full((480, 640, 3), (205, 208, 210), dtype=np.uint8)
+    yy, xx = np.mgrid[0:480, 0:640]
+    shade = (18 * np.sin(xx / 210.0) + 10 * np.cos(yy / 180.0)).astype(np.int16)
+    arm = np.zeros((480, 640, 3), dtype=np.int16)
+    arm[:, :, 0] = 128 + shade  # B
+    arm[:, :, 1] = 158 + shade  # G
+    arm[:, :, 2] = 204 + shade  # R
+    arm = np.clip(arm + rng.integers(-5, 6, size=(480, 640, 3)), 0, 255).astype(np.uint8)
+    # Forearm spans center 72% vertically across full width
+    img[70:410, :] = arm[70:410, :]
+    ok, buf = cv2.imencode(".png", img)
+    assert ok
+    return buf.tobytes()
+
+
 class TestJauviHealthEndToEnd(unittest.TestCase):
     BASE_URL = "http://127.0.0.1:8019"
     proc: subprocess.Popen | None = None
@@ -184,6 +217,39 @@ class TestJauviHealthEndToEnd(unittest.TestCase):
         self.assertEqual(dark_cam.status_code, 200)
         self.assertEqual(dark_cam.json()["quality_status"], "retake")
         self.assertGreater(good_cam.json()["quality_score"], dark_cam.json()["quality_score"])
+
+        # 4b. Non-human laptop scene must be rejected (retake, body_part_detected=False)
+        laptop_cam = requests.post(
+            f"{self.BASE_URL}/api/camera/analyze",
+            headers=hdr,
+            data={"patient_id": adult_id, "region": "sclera", "lighting_note": "Natural daylight"},
+            files={"file": ("laptop.png", _make_non_human_laptop_image(), "image/png")},
+        )
+        self.assertEqual(laptop_cam.status_code, 200, laptop_cam.text)
+        self.assertFalse(laptop_cam.json()["body_part_detected"])
+        self.assertEqual(laptop_cam.json()["quality_status"], "retake")
+        self.assertLessEqual(laptop_cam.json()["quality_score"], 40)
+
+        laptop_skin = requests.post(
+            f"{self.BASE_URL}/api/camera/analyze",
+            headers=hdr,
+            data={"patient_id": adult_id, "region": "skin", "lighting_note": "Natural daylight"},
+            files={"file": ("laptop_skin.png", _make_non_human_laptop_image(), "image/png")},
+        )
+        self.assertEqual(laptop_skin.status_code, 200, laptop_skin.text)
+        self.assertFalse(laptop_skin.json()["body_part_detected"])
+        self.assertEqual(laptop_skin.json()["quality_status"], "retake")
+
+        # 4c. Valid textured skin patch should be accepted as detected body part
+        valid_skin = requests.post(
+            f"{self.BASE_URL}/api/camera/analyze",
+            headers=hdr,
+            data={"patient_id": adult_id, "region": "skin", "lighting_note": "Natural daylight"},
+            files={"file": ("skin.png", _make_skin_patch_image(), "image/png")},
+        )
+        self.assertEqual(valid_skin.status_code, 200, valid_skin.text)
+        self.assertTrue(valid_skin.json()["body_part_detected"])
+        self.assertIn(valid_skin.json()["quality_status"], {"pass", "warn"})
 
         # 5. Newborn camera check returns explicit safety warning
         nb_cam = requests.post(

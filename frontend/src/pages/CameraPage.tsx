@@ -3,6 +3,7 @@ import {
   Camera,
   VideoOff,
   RotateCcw,
+  RefreshCw,
   Upload,
   Eye,
   User,
@@ -38,10 +39,13 @@ export const CameraPage: React.FC<CameraPageProps> = ({ language, patient }) => 
 
   const [region, setRegion] = useState('sclera');
   const [lightingNote, setLightingNote] = useState('Natural daylight');
+  const [facingMode, setFacingMode] = useState<'user' | 'environment'>('user');
   const [cameraActive, setCameraActive] = useState(false);
+  const [videoReady, setVideoReady] = useState(false);
   const [permissionError, setPermissionError] = useState<string | null>(null);
   const [capturedBlob, setCapturedBlob] = useState<Blob | null>(null);
   const [capturedUrl, setCapturedUrl] = useState<string | null>(null);
+  const capturedUrlRef = useRef<string | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [analysis, setAnalysis] = useState<CameraAnalysisResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -55,21 +59,69 @@ export const CameraPage: React.FC<CameraPageProps> = ({ language, patient }) => 
     created_at: string | null;
   }>>([]);
 
+  useEffect(() => {
+    capturedUrlRef.current = capturedUrl;
+  }, [capturedUrl]);
+
   const stopCamera = () => {
     if (streamRef.current) {
-      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current.getTracks().forEach((tr) => tr.stop());
       streamRef.current = null;
     }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+    setVideoReady(false);
     setCameraActive(false);
   };
 
   useEffect(() => {
     return () => {
-      stopCamera();
-      if (capturedUrl) URL.revokeObjectURL(capturedUrl);
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((tr) => tr.stop());
+        streamRef.current = null;
+      }
+      if (capturedUrlRef.current) {
+        URL.revokeObjectURL(capturedUrlRef.current);
+      }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Attach MediaStream AFTER <video> is mounted and ensure playback begins reliably.
+  useEffect(() => {
+    const video = videoRef.current;
+    const stream = streamRef.current;
+    if (!cameraActive || !video || !stream) return;
+
+    let cancelled = false;
+    const markReady = () => {
+      if (!cancelled && video.videoWidth > 0 && video.videoHeight > 0) {
+        setVideoReady(true);
+      }
+    };
+
+    if (video.srcObject !== stream) {
+      video.srcObject = stream;
+    }
+    video.onloadedmetadata = () => {
+      video.play().then(markReady).catch(() => {});
+    };
+    video.oncanplay = markReady;
+    video.onplaying = markReady;
+
+    video.play().then(markReady).catch(() => {
+      // Fallback: wait for loadedmetadata/canplay event or user interaction
+    });
+
+    const timer = window.setInterval(markReady, 250);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      video.onloadedmetadata = null;
+      video.oncanplay = null;
+      video.onplaying = null;
+    };
+  }, [cameraActive]);
 
   const loadHistory = async (pid: number) => {
     try {
@@ -86,42 +138,91 @@ export const CameraPage: React.FC<CameraPageProps> = ({ language, patient }) => 
     }
   }, [patient]);
 
-  const startCamera = async () => {
+  const startCamera = async (overrideFacing?: 'user' | 'environment') => {
     setPermissionError(null);
     setError(null);
+    setVideoReady(false);
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setPermissionError('Live camera API is unavailable in this browser context. Use the image upload option below.');
+      setPermissionError('Live camera API is unavailable in this browser context. Use Upload Photo below.');
       return;
     }
+    // Clean up any previous stream before opening a new one
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((tr) => tr.stop());
+      streamRef.current = null;
+    }
+    const desiredFacing =
+      overrideFacing ?? (region === 'sclera' || region === 'face' ? 'user' : 'environment');
+    setFacingMode(desiredFacing);
+
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: region === 'sclera' || region === 'face' ? 'user' : 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: false,
-      });
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: desiredFacing },
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+          },
+          audio: false,
+        });
+      } catch (constraintErr) {
+        // Retry with generic video constraint if device rejects facingMode / resolution
+        if (
+          constraintErr instanceof DOMException &&
+          (constraintErr.name === 'OverconstrainedError' || constraintErr.name === 'NotFoundError')
+        ) {
+          stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        } else {
+          throw constraintErr;
+        }
+      }
       streamRef.current = stream;
-      setCameraActive(true);
+      // Attach immediately if video element is already mounted (it always is now)
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
-        await videoRef.current.play();
+        try {
+          await videoRef.current.play();
+          if (videoRef.current.videoWidth > 0 && videoRef.current.videoHeight > 0) {
+            setVideoReady(true);
+          }
+        } catch {
+          // Will complete in the cameraActive effect when metadata loads
+        }
       }
+      setCameraActive(true);
     } catch (e) {
       setPermissionError(
         e instanceof DOMException && e.name === 'NotAllowedError'
           ? 'Camera permission was denied. Allow camera access in browser settings or upload a photo below.'
-          : 'Could not open webcam/camera device. Check device connection or upload a photo below.'
+          : e instanceof DOMException && e.name === 'NotReadableError'
+          ? 'Camera is currently busy in another app/tab. Close other camera apps or upload a photo below.'
+          : 'Could not open camera device. Check device connection or upload a photo below.'
       );
     }
+  };
+
+  const switchCamera = () => {
+    const next = facingMode === 'user' ? 'environment' : 'user';
+    void startCamera(next);
   };
 
   const captureFrame = () => {
     const video = videoRef.current;
     const canvas = canvasRef.current;
     if (!video || !canvas) return;
-    canvas.width = video.videoWidth || 640;
-    canvas.height = video.videoHeight || 480;
+    const vw = video.videoWidth;
+    const vh = video.videoHeight;
+    if (!vw || !vh) {
+      setError('Camera stream is still starting up. Wait a moment until you see the live image, then tap Take Photo.');
+      return;
+    }
+    setError(null);
+    canvas.width = vw;
+    canvas.height = vh;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    ctx.drawImage(video, 0, 0, vw, vh);
     canvas.toBlob((blob) => {
       if (blob) {
         if (capturedUrl) URL.revokeObjectURL(capturedUrl);
@@ -129,12 +230,15 @@ export const CameraPage: React.FC<CameraPageProps> = ({ language, patient }) => 
         setCapturedUrl(URL.createObjectURL(blob));
         setAnalysis(null);
         stopCamera();
+      } else {
+        setError('Could not capture frame from camera. Please try again or upload a photo.');
       }
     }, 'image/png');
   };
 
   const handleFilePick = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
+    e.target.value = '';
     if (!f) return;
     if (capturedUrl) URL.revokeObjectURL(capturedUrl);
     setCapturedBlob(f);
@@ -249,13 +353,23 @@ export const CameraPage: React.FC<CameraPageProps> = ({ language, patient }) => 
           </div>
 
           <div className="relative aspect-[4/3] rounded-xl bg-[#142B45] overflow-hidden flex items-center justify-center">
+            {/* Keep <video> always mounted so videoRef.current is never null when attaching srcObject */}
+            <video
+              ref={videoRef}
+              autoPlay
+              playsInline
+              muted
+              className={`w-full h-full object-cover ${cameraActive ? 'block' : 'hidden'}`}
+            />
             {cameraActive && (
-              <>
-                <video ref={videoRef} playsInline muted className="w-full h-full object-cover" />
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                  <div className={`border-2 border-dashed border-[#E9B949] ${region === 'sclera' ? 'w-48 h-24 rounded-full' : 'w-52 h-64 rounded-2xl'}`} />
-                </div>
-              </>
+              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                <div className={`border-2 border-dashed border-[#E9B949] ${region === 'sclera' ? 'w-48 h-24 rounded-full' : 'w-52 h-64 rounded-2xl'}`} />
+              </div>
+            )}
+            {cameraActive && !videoReady && (
+              <div className="absolute bottom-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-black/70 text-white text-xs font-medium pointer-events-none">
+                Starting live camera preview...
+              </div>
             )}
             {!cameraActive && capturedUrl && (
               <img src={capturedUrl} alt={`Captured ${region} preview`} className="w-full h-full object-contain bg-[#0E1E31]" />
@@ -276,14 +390,22 @@ export const CameraPage: React.FC<CameraPageProps> = ({ language, patient }) => 
 
           <div className="flex flex-wrap gap-2.5">
             {!cameraActive && !capturedBlob && (
-              <button type="button" onClick={startCamera} className="jauvi-btn-primary px-4 py-2.5 text-sm flex items-center gap-2">
+              <button type="button" onClick={() => void startCamera()} className="jauvi-btn-primary px-4 py-2.5 text-sm flex items-center gap-2">
                 <Camera className="w-4 h-4" /> {t.camera.enableCamera}
               </button>
             )}
             {cameraActive && (
               <>
-                <button type="button" onClick={captureFrame} className="jauvi-btn-primary px-4 py-2.5 text-sm flex items-center gap-2">
-                  <Camera className="w-4 h-4" /> {t.camera.captureFrame}
+                <button
+                  type="button"
+                  onClick={captureFrame}
+                  disabled={!videoReady}
+                  className="jauvi-btn-primary px-4 py-2.5 text-sm flex items-center gap-2 disabled:opacity-60"
+                >
+                  <Camera className="w-4 h-4" /> {videoReady ? t.camera.captureFrame : 'Loading video...'}
+                </button>
+                <button type="button" onClick={switchCamera} className="jauvi-btn-secondary px-3.5 py-2.5 text-sm flex items-center gap-2">
+                  <RefreshCw className="w-4 h-4" /> {facingMode === 'user' ? 'Back Cam' : 'Front Cam'}
                 </button>
                 <button type="button" onClick={stopCamera} className="jauvi-btn-secondary px-4 py-2.5 text-sm flex items-center gap-2">
                   <VideoOff className="w-4 h-4" /> {t.camera.stopCamera}
@@ -334,6 +456,14 @@ export const CameraPage: React.FC<CameraPageProps> = ({ language, patient }) => 
                   tone={analysis.quality_status === 'pass' ? 'green' : analysis.quality_status === 'warn' ? 'gold' : 'red'}
                 />
               </div>
+
+              {analysis.body_part_detected === false && (
+                <div className="p-3 rounded-xl bg-red-50 border border-red-300 text-xs text-red-900 font-medium">
+                  <strong>Invalid {analysis.region.toUpperCase()} image:</strong>{' '}
+                  {analysis.body_part_reason ||
+                    `No valid human ${analysis.region} was detected in this photo. Please capture the selected body part clearly in daylight.`}
+                </div>
+              )}
 
               {analysis.annotated_preview_data_url && (
                 <div className="grid grid-cols-3 gap-2 items-center">
